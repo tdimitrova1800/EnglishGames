@@ -41,16 +41,16 @@ export async function playLevel(page, { wrongFirstGate = false } = {}) {
     }
     // 3. super shot: build the sentence word by word
     if (await page.locator('.toks .tok').count() && await page.locator('#bc').isEnabled() && !(await page.locator('#bn').count())) {
-      const sentence = await page.evaluate(() => { const R = window.EG_TEST_HOOK.R; const h = document.querySelector('h2').textContent.match(/(\d+)\//); return R.order[+h[1] - 1].s; });
+      const sentence = await page.evaluate(() => { const R = window.EG_TEST_HOOK.R; return R.steps[R.cur].it.s; });
       for (const w of sentence.split(' ')) await page.locator('.toks .tok:not(.used)', { hasText: new RegExp('^' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }).first().click();
       await page.click('#bc');
       continue;
     }
     if (await page.locator('#bn').count()) { await page.click('#bn'); continue; }
-    // 4. penalties: shoot at the right corner
-    if (await page.locator('.corner[data-ok="1"]').count() && !(await page.locator('#modal').count())) {
-      await page.locator('.corner[data-ok="1"]').first().click();
-      await page.waitForTimeout(1700);
+    // 4. penalties: choose the right answer under the goal
+    if (await page.locator('.popt[data-ok="1"]:not([disabled])').count() && !(await page.locator('#modal').count())) {
+      await page.locator('.popt[data-ok="1"]').first().click();
+      await page.waitForTimeout(2300);
       continue;
     }
     await page.waitForTimeout(100);

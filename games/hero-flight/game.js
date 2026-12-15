@@ -17,7 +17,13 @@ let VOICE = null;
 function pickVoice(){ const vs = speechSynthesis.getVoices();
   VOICE = vs.find(v => v.lang === 'en-GB' && /Google|Natural|Libby|Sonia|Ryan|Daniel|Serena/i.test(v.name)) || vs.find(v => v.lang === 'en-GB') || vs.find(v => /^en[-_]GB/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null; }
 if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function speak(t){ if (!('speechSynthesis' in window) || !t) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/___/g, 'blank')); u.lang = 'en-GB'; if (VOICE) u.voice = VOICE; u.rate = .92; speechSynthesis.speak(u); }
+function speak(t){
+  if (!('speechSynthesis' in window) || !t) return; speechSynthesis.cancel();
+  const bg = /[а-яА-Я]/.test(t), u = new SpeechSynthesisUtterance(t.replace(/___/g, bg ? 'празно' : 'blank'));
+  if (bg) { u.lang = 'bg-BG'; const v = speechSynthesis.getVoices().find(v => /^bg/i.test(v.lang)); if (v) u.voice = v; }
+  else { u.lang = 'en-GB'; if (VOICE) u.voice = VOICE; }
+  u.rate = .92; speechSynthesis.speak(u);
+}
 let AC = null;
 function sfx(type){
   try {
@@ -153,40 +159,131 @@ function screenIntro(i){
     <div class="mono" style="color:var(--accent2)">LEVEL ${i + 1} · ${esc(L.unit)}</div><h2>${esc(T.name)}</h2>
     <div class="osw" style="color:var(--muted);font-size:18px">${esc(L.topic)}</div>
     <div class="osw" style="color:var(--hot);margin-top:6px">BOSS: ${esc(T.villain)} ${T.vemoji}</div></div>
-  <div class="card"><div class="mono muted" style="margin-bottom:6px">${esc(UI.theory)}</div><p>${esc(L.intro)}</p></div>
+  <div class="card"><div class="qrow"><div class="mono muted">${esc(UI.theory)}</div><div class="qbtns">${spkBtn(L.intro, 'lg')}${trBtn()}</div></div><p>${esc(L.intro)}${trLine(L.intro_tr)}</p></div>
   <div class="card"><div class="mono muted" style="margin-bottom:6px">${esc(UI.howTo)}</div><p>✈ ${esc(UI.howFlight)}</p><p style="margin-top:6px">⚽ ${esc(UI.howBoss)}</p></div>
   <div class="row"><button class="btn ghost" id="bBack">${esc(UI.back)}</button><button class="btn" id="bGo" style="flex:1;font-size:24px">${esc(UI.start)}</button></div>`;
   document.getElementById('bBack').onclick = screenMap;
   document.getElementById('bGo').onclick = () => startRun(i);
+  $app.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { setTr(!TR); screenIntro(i); });
+  $app.querySelectorAll('[data-say]').forEach(b => b.onclick = () => speak(b.dataset.say));
 }
 
 /* ===================== RUN (one level) ===================== */
-let R = null;
+// A level is one list of steps: match pairs, flight gates, word order and 5 penalties.
+// The player can skip forward and go back to any step to answer it again.
+// XP and coins for a step are given only the first time it is answered right.
+let R = null, F = null;
+const FLIGHT_T = ['mc', 'tf', 'listen', 'sound'];
+let TR = (() => { try { return localStorage.getItem('eg-tr') === '1'; } catch(e) { return false; } })();
+function setTr(on){ TR = on; try { localStorage.setItem('eg-tr', on ? '1' : '0'); } catch(e) {} }
+
 function startRun(i){
   const L = LEVELS[i];
   const items = L.items.map((it, k) => Object.assign({ qid: L.id + '-' + (k + 1) }, it));
-  let flight = items.filter(it => ['mc','tf','listen','sound'].includes(it.t));
+  let flight = items.filter(it => FLIGHT_T.includes(it.t));
   if (L.boss) {
-    const pool = []; LEVELS.slice(0, i).forEach(LL => LL.items.forEach((it, k) => { if (['mc','tf','listen','sound'].includes(it.t)) pool.push(Object.assign({ qid: LL.id + '-' + (k + 1) }, it)); }));
+    const pool = []; LEVELS.slice(0, i).forEach(LL => LL.items.forEach((it, k) => { if (FLIGHT_T.includes(it.t)) pool.push(Object.assign({ qid: LL.id + '-' + (k + 1) }, it)); }));
     flight = flight.concat(shuffle(pool).slice(0, 6));
   }
-  R = { i, L, T: TH.levels[i], match: items.filter(it => it.t === 'match'), order: items.filter(it => it.t === 'order'), flight,
-        all: items, missedIds: [], wrongItems: [], answers: [], t0: Date.now(), correct: 0, total: 0, coins: 0, xp: 0, supers: 0, goals: 0, shots: 0, bestStreak: 0, crashed: false };
-  if (R.match.length) screenPower(0); else startFlight();
+  const steps = [
+    ...items.filter(it => it.t === 'match').map(it => ({ ph: 'match', it })),
+    ...flight.map(it => ({ ph: 'flight', it })),
+    ...items.filter(it => it.t === 'order').map(it => ({ ph: 'order', it })),
+    ...[0, 1, 2, 3, 4].map(k => ({ ph: 'pen', k })),
+  ];
+  R = { i, L, T: TH.levels[i], steps, all: items, flight, res: {}, paid: {}, kicks: null, cur: 0, hearts: 3,
+        missedIds: [], wrongItems: [], answers: [], t0: Date.now(), coins: 0, xp: 0, supers: 0, bestStreak: 0, crashed: false };
+  go(0);
 }
 function mark(it, ok){ if (R.answers.length < 100) R.answers.push({ q: it.qid, ok }); }
 function recordMiss(it){ mark(it, false); if (!R.missedIds.includes(it.qid)) { R.missedIds.push(it.qid); R.wrongItems.push(it); } }
+// the latest answer of a step counts; returns true when this is its first right answer
+function answer(n, ok, it, xp, coins){
+  R.res[n] = ok;
+  if (!ok) { recordMiss(it); return false; }
+  mark(it, true);
+  if (R.paid[n]) return false;
+  R.paid[n] = true; R.xp += xp; R.coins += coins; return true;
+}
+function go(n){
+  try { speechSynthesis.cancel(); } catch(e) {}
+  if (n < 0) n = 0;
+  if (n >= R.steps.length) { if (F) stopFlight(); finishPrompt(); return; }
+  R.cur = n;
+  const ph = R.steps[n].ph;
+  if (ph !== 'flight' && F) stopFlight();
+  if (ph === 'match') screenPower(n);
+  else if (ph === 'flight') { if (F) flightLoad(n); else startFlight(n); }
+  else if (ph === 'order') screenSuper(n);
+  else screenPenalties(n);
+}
+function finishPrompt(){
+  const open = R.steps.map((s, n) => n).filter(n => !(n in R.res));
+  if (!open.length) { finishRun(false); return; }
+  setHome(true, true);
+  document.body.style.overflow = '';
+  $app.innerHTML = `<div class="card" style="max-width:540px;margin:40px auto;text-align:center" id="skipped">
+    <h2>${esc(UI.skippedTitle.replace('{n}', open.length))}</h2><p class="muted" style="margin-top:6px">${esc(UI.skippedText)}</p>
+    <div class="row" style="margin-top:16px;justify-content:center"><button class="btn blue" id="bOpen">${esc(UI.skippedGo)}</button><button class="btn" id="bFin">${esc(UI.finish)}</button></div></div>`;
+  document.getElementById('bOpen').onclick = () => go(open[0]);
+  document.getElementById('bFin').onclick = () => finishRun(false);
+}
+function finishRun(crashed){
+  if (F) stopFlight();
+  const pens = R.steps.map((s, n) => n).filter(n => R.steps[n].ph === 'pen');
+  R.crashed = !!crashed;
+  R.total = R.steps.length;
+  R.correct = Object.values(R.res).filter(Boolean).length;
+  R.goals = pens.filter(n => R.res[n] === true).length;
+  R.shots = pens.length;
+  screenResult();
+}
+
+/* ---------- shared pieces: step navigation, translation, sound ---------- */
+function navBar(n){
+  const st = n in R.res ? (R.res[n] ? ' ✓' : ' ✘') : '';
+  return `<div class="nav"><button class="btn ghost small" data-nav="-1" ${n === 0 ? 'disabled' : ''}>◀ ${esc(UI.prev)}</button>
+    <span class="mono muted" id="stepNo">${n + 1}/${R.steps.length}${st}</span>
+    <button class="btn ghost small" data-nav="1">${esc(UI.skip)} ▶</button></div>`;
+}
+const trBtn = () => `<button class="trbtn ${TR ? 'on' : ''}" data-tr aria-pressed="${TR}">🌐 ${esc(TR ? UI.trOff : UI.trOn)}</button>`;
+const trLine = t => TR && t ? `<div class="tr">${esc(t)}</div>` : '';
+const isBg = t => /[а-яА-Я]/.test(t || '');
+const spkBtn = (text, cls = 'sm') => text ? `<span class="spk ${cls}" role="button" tabindex="0" data-say="${esc(text)}" aria-label="🔊">🔊</span>` : '';
+function wireCommon(root, n, rerender){
+  root.querySelectorAll('[data-nav]').forEach(b => b.onclick = e => { e.stopPropagation(); go(n + +b.dataset.nav); });
+  root.querySelectorAll('[data-tr]').forEach(b => b.onclick = e => { e.stopPropagation(); setTr(!TR); rerender(); });
+  root.querySelectorAll('[data-say]').forEach(b => b.onclick = e => { e.stopPropagation(); e.preventDefault(); speak(b.dataset.say); });
+}
+const listenTitle = it => it.t === 'listen' ? UI.listenGate : it.t === 'sound' ? UI.soundGate : it.t === 'tf' ? UI.tf : '';
+function questionHtml(it, listenText){
+  if (it.t === 'listen') return esc(listenText || UI.listenGate);
+  if (it.t === 'sound') return esc(UI.soundGate) + ' <b style="color:var(--accent)">' + esc(it.say) + '</b>';
+  if (it.t === 'tf') return '<span class="mono" style="color:var(--accent2)">' + esc(UI.tf) + '</span><br>' + esc(it.q) + trLine(it.q_tr);
+  return qHtml(it.q) + trLine(it.q_tr);
+}
+// what the 🔊 next to a question reads: the question and then every answer
+function questionSay(it, opts){
+  if (it.t === 'listen' || it.t === 'sound') return it.say;
+  return (it.q || '').replace(/___/g, 'blank') + (opts && opts.length ? '. ' + opts.map(o => o.text).join('. ') : '');
+}
 
 /* ---------- 1. POWER-UP (match) ---------- */
-function screenPower(mi){
+function screenPower(n){
   setHome(true, true);
-  const it = R.match[mi]; const left = shuffle(it.pairs.map((p, j) => j)), right = shuffle(it.pairs.map((p, j) => j));
+  document.body.style.overflow = '';
+  const it = R.steps[n].it; const left = shuffle(it.pairs.map((p, j) => j)), right = shuffle(it.pairs.map((p, j) => j));
+  const ptr = it.pairs_tr || [];
   let sel = null, done = 0, wrong = false;
+  const cell = (side, j) => { const t = it.pairs[j][side === 'L' ? 0 : 1], tt = (ptr[j] || [])[side === 'L' ? 0 : 1];
+    return `<button class="mt" data-s="${side}" data-j="${j}"><span class="mtx">${esc(t)}${trLine(tt)}</span>${spkBtn(t)}</button>`; };
   $app.innerHTML = `<div class="spread"><h2>⚡ ${esc(UI.powerTitle)}</h2><span class="chip">${R.T.icon} ${esc(R.T.name)}</span></div>
+    ${navBar(n)}
     <p class="muted" style="font-size:15px">${esc(UI.powerHint)}</p>
-    <div class="card"><div style="font-size:19px;margin-bottom:8px">${esc(it.q)}</div><div class="meter"><i id="pm"></i></div>
-    <div class="match"><div class="col">${left.map(j => `<button class="mt" data-s="L" data-j="${j}">${esc(it.pairs[j][0])}</button>`).join('')}</div>
-    <div class="col">${right.map(j => `<button class="mt" data-s="R" data-j="${j}">${esc(it.pairs[j][1])}</button>`).join('')}</div></div></div>`;
+    <div class="card"><div class="qrow"><div style="font-size:19px;flex:1">${esc(it.q)}${trLine(isBg(it.q) ? it.q_tr : null)}</div>${trBtn()}</div><div class="meter"><i id="pm"></i></div>
+    <div class="match"><div class="col">${left.map(j => cell('L', j)).join('')}</div>
+    <div class="col">${right.map(j => cell('R', j)).join('')}</div></div></div>`;
+  wireCommon($app, n, () => screenPower(n));
   $app.querySelectorAll('.mt').forEach(b => b.onclick = () => {
     if (b.classList.contains('done')) return;
     const j = +b.dataset.j;
@@ -194,26 +291,25 @@ function screenPower(mi){
     if (sel == null) return;
     const lb = $app.querySelector(`.mt[data-s="L"][data-j="${sel}"]`);
     if (j === sel) {
-      lb.classList.remove('sel'); lb.classList.add('done'); b.classList.add('done'); done++; sfx('coin'); R.coins += 2; R.xp += 5;
+      lb.classList.remove('sel'); lb.classList.add('done'); b.classList.add('done'); done++; sfx('coin');
       speak(it.pairs[j][0] + ', ' + it.pairs[j][1]); document.getElementById('pm').style.width = (100 * done / it.pairs.length) + '%'; sel = null;
-      if (done === it.pairs.length) { R.total++; if (!wrong) { R.correct++; mark(it, true); } setTimeout(() => mi + 1 < R.match.length ? screenPower(mi + 1) : startFlight(), 900); }
-    } else { sfx('bad'); b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); if (!wrong) { wrong = true; recordMiss(it); } }
+      if (done === it.pairs.length) { answer(n, !wrong, it, 5 * it.pairs.length, 2 * it.pairs.length); setTimeout(() => { if (R && R.cur === n) go(n + 1); }, 900); }
+    } else { sfx('bad'); b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); wrong = true; recordMiss(it); }
   });
 }
 
 /* ---------- 2. FLIGHT (canvas runner) ---------- */
-let F = null;
-function startFlight(){
+function startFlight(n){
   setHome(true, true);
-  if (!R.flight.length) { afterFlight(); return; }
   document.body.style.overflow = 'hidden';
   $app.innerHTML = `<div id="game"><canvas id="cv"></canvas>
-    <div id="qpanel"><div class="top"><span>${R.T.icon} ${esc(R.T.name)} · <span id="qn"></span></span><span class="boostTag" id="boost"></span>
+    <div id="qpanel"><div class="top"><span>${R.T.icon} ${esc(R.T.name)}</span><span class="boostTag" id="boost"></span>
       <span>🪙 <b id="qc">0</b></span><span class="hearts" id="hearts"></span></div>
-      <div id="qtext"><div class="t" id="qt"></div><button class="spk" id="qspk">🔊</button></div></div>
+      <div id="qtext"><div class="t" id="qt"></div><div class="qbtns"><span id="qspkWrap"></span><span id="qtrWrap"></span></div></div>
+      <div id="qnav"></div></div>
     <button class="btn ghost small" id="pauseBtn" style="background:rgba(10,16,40,.88)">❚❚</button><div id="modal"><div class="box" id="mbox"></div></div></div>`;
   const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-  F = { cv, ctx, W: 0, H: 0, dpr: 1, lane: 1, heroX: 0, hearts: 3, streak: 0, qi: -1, gate: null, objs: [], parts: [], bg: [], stars: [],
+  F = { cv, ctx, W: 0, H: 0, dpr: 1, lane: 1, heroX: 0, streak: 0, step: n, gate: null, objs: [], parts: [], bg: [], stars: [],
         speed: 240, paused: false, running: true, last: 0, spawnT: 1, shake: 0, flash: 0, t: 0, waitGate: 0, shield: false };
   function resize(){
     F.dpr = Math.min(window.devicePixelRatio || 1, 2); F.W = cv.clientWidth; F.H = cv.clientHeight;
@@ -224,7 +320,6 @@ function startFlight(){
   F.resize = resize; resize(); window.addEventListener('resize', resize);
   for (let k = 0; k < 70; k++) F.stars.push({ x: Math.random(), y: Math.random(), z: .2 + Math.random() * .8 });
   for (let k = 0; k < 14; k++) F.bg.push(newBuilding(Math.random() * F.H));
-  // controls
   const toLane = x => clamp(Math.floor((x - F.colX) / F.laneW), 0, 2);
   let dragX = null;
   cv.addEventListener('pointerdown', e => { if (F.paused) return; dragX = e.clientX; F.lane = toLane(e.clientX); });
@@ -236,41 +331,75 @@ function startFlight(){
     if (e.key === '1' || e.key === '2' || e.key === '3') F.lane = +e.key - 1; };
   window.addEventListener('keydown', F.key);
   document.getElementById('pauseBtn').onclick = () => pauseMenu();
-  document.getElementById('qspk').onclick = () => { const it = R.flight[F.qi]; if (it) speak(it.t === 'listen' || it.t === 'sound' ? it.say : it.q); };
-  paintHud(); nextQuestion(); F.last = performance.now(); requestAnimationFrame(loop);
+  paintHud(); flightLoad(n); F.last = performance.now(); requestAnimationFrame(loop);
 }
 const laneX = l => F.colX + F.laneW * (l + .5);
-function newBuilding(y){ const side = Math.random() < .5; const w = 40 + Math.random() * 90;
-  return { x: side ? Math.random() * .22 : .78 + Math.random() * .22, y, w, h: 50 + Math.random() * 140, hue: 220 + Math.random() * 40, z: .4 + Math.random() * .5 }; }
-function paintHud(){
-  document.getElementById('hearts').textContent = '❤️'.repeat(F.hearts) + '🖤'.repeat(3 - F.hearts);
-  document.getElementById('qc').textContent = R.coins;
-  const m = mult(); document.getElementById('boost').textContent = (F.shield ? '🛡️ ' : '') + (m > 1 ? 'BOOST ×' + m : (F.streak ? '🔥 ' + F.streak : ''));
-}
-const mult = () => F.streak >= 6 ? 3 : F.streak >= 3 ? 2 : 1;
-function nextQuestion(){
-  F.qi++;
-  if (F.qi >= R.flight.length) { F.waitEnd = 1.2; return; }
-  const it = R.flight[F.qi];
-  document.getElementById('qn').textContent = (F.qi + 1) + '/' + R.flight.length;
-  const qt = document.getElementById('qt');
-  if (it.t === 'listen') qt.innerHTML = esc(UI.listenGate);
-  else if (it.t === 'sound') qt.innerHTML = esc(UI.soundGate) + ' <b style="color:var(--accent)">' + esc(it.say) + '</b>';
-  else if (it.t === 'tf') qt.innerHTML = '<span class="mono" style="color:var(--accent2)">' + esc(UI.tf) + '</span><br>' + esc(it.q);
-  else qt.innerHTML = qHtml(it.q);
-  if (it.t === 'listen' || it.t === 'sound') setTimeout(() => speak(it.say), 250);
-  // build options (max 3 gates)
+function flightLoad(n){
+  R.cur = n; F.step = n; F.gate = null; F.pending = null;
+  const it = R.steps[n].it;
+  // answers for the gates (max 3), with translations
   let opts;
-  if (it.t === 'tf') opts = [{ text: 'TRUE', ok: it.a === true }, { text: 'FALSE', ok: it.a === false }];
-  else { const wrong = shuffle(it.opts.map((o, j) => j).filter(j => j !== it.a)).slice(0, 2); opts = shuffle([it.a, ...wrong]).map(j => ({ text: it.opts[j], ok: j === it.a })); }
+  if (it.t === 'tf') opts = [{ text: 'TRUE', tr: 'ВЯРНО', ok: it.a === true }, { text: 'FALSE', tr: 'НЕВЯРНО', ok: it.a === false }];
+  else { const wrong = shuffle(it.opts.map((o, j) => j).filter(j => j !== it.a)).slice(0, 2); opts = shuffle([it.a, ...wrong]).map(j => ({ text: it.opts[j], tr: (it.opts_tr || [])[j], ok: j === it.a })); }
   opts = shuffle(opts);
+  const paint = () => {
+    document.getElementById('qt').innerHTML = questionHtml(it);
+    document.getElementById('qspkWrap').innerHTML = spkBtn(questionSay(it, it.t === 'listen' ? null : opts), 'lg');
+    document.getElementById('qtrWrap').innerHTML = trBtn();
+    document.getElementById('qnav').innerHTML = navBar(n);
+    wireCommon(document.getElementById('qpanel'), n, paint);
+  };
+  paint();
+  if (it.t === 'listen' || it.t === 'sound') setTimeout(() => speak(it.say), 250);
   const lanes = opts.length === 3 ? [0, 1, 2] : [0, 2];
   const cells = opts.map((o, k) => Object.assign({ lane: lanes[k] }, o));
   if (opts.length === 2) cells.push({ lane: 1, wall: true });
   const words = (it.q || '').split(/\s+/).length + opts.reduce((s, o) => s + o.text.split(/\s+/).length, 0);
-  const T = clamp(3.2 + words * .26, 4.5, 11) * [1.4, 1, .72][P.speed == null ? 1 : P.speed];
+  const T = clamp(3.2 + words * .26, 4.5, 11) * [1.4, 1, .72][P.speed == null ? 1 : P.speed] * (TR ? 1.25 : 1);
   F.waitGate = .7; F.pending = { it, cells, T };
 }
+function resolveGate(){
+  const g = F.gate; F.gate = null;
+  const cell = g.cells.find(c => c.lane === F.lane);
+  const it = g.it, n = F.step;
+  if (cell && cell.ok) {
+    F.streak++; R.bestStreak = Math.max(R.bestStreak, F.streak);
+    const m = mult(), xp = 10 * m;
+    const first = answer(n, true, it, xp, 3 * m);
+    if (F.streak === 3 || F.streak === 6) { sfx('boost'); toast('BOOST ×' + mult() + '!'); } else { sfx('good'); toast(rnd(TH.good) + (first ? ' +' + xp : '')); }
+    if (F.streak === 5) { F.shield = true; toast('🛡️ SHIELD!'); }
+    burst(laneX(F.lane), F.heroY - 20, '#3dff9a', 26);
+    setTimeout(() => speak(fullSay(it)), 120);
+    paintHud();
+    const nextIsFlight = R.steps[n + 1] && R.steps[n + 1].ph === 'flight';
+    if (nextIsFlight) go(n + 1); else { F.pending = null; setTimeout(() => { if (F && F.step === n) go(n + 1); }, 900); }
+  } else {
+    F.streak = 0; R.hearts--; F.shake = .5; F.flash = .4; sfx('bad'); answer(n, false, it);
+    burst(F.heroX, F.heroY, '#ff4d6d', 30); paintHud();
+    F.paused = true;
+    const box = document.getElementById('mbox'); box.className = 'box';
+    box.innerHTML = `<div class="spread"><h2 style="color:var(--hot)">✘ ${esc(cell && !cell.wall ? UI.wrong : UI.missed)}</h2><button class="spk" id="mspk">🔊</button></div>
+      <p style="margin-top:6px"><span class="muted">${esc(UI.rightAnswer)}</span> <b style="color:var(--good);font-size:22px">${esc(answerText(it))}</b></p>
+      ${it.t !== 'listen' && it.t !== 'sound' ? `<p style="margin-top:6px"><i>${esc(fullSay(it))}</i></p>` : ''}
+      <p style="margin-top:8px">${esc(it.ex)}</p>
+      <div class="row" style="justify-content:flex-end;margin-top:14px">${R.hearts > 0 ? `<button class="btn ghost" id="mretry">↺ ${esc(UI.tryAgain)}</button>` : ''}<button class="btn" id="mgo">${esc(R.hearts > 0 ? UI.next : UI.crash)}</button></div>`;
+    document.getElementById('modal').style.display = 'flex';
+    document.getElementById('mspk').onclick = () => speak(fullSay(it));
+    setTimeout(() => speak(fullSay(it)), 200);
+    const close = () => { document.getElementById('modal').style.display = 'none'; box.innerHTML = ''; };
+    document.getElementById('mgo').onclick = () => { close(); if (R.hearts <= 0) { finishRun(true); return; } F.paused = false; F.last = performance.now(); go(n + 1); };
+    const mr = document.getElementById('mretry');
+    if (mr) mr.onclick = () => { close(); F.paused = false; F.last = performance.now(); flightLoad(n); };
+  }
+}
+function newBuilding(y){ const side = Math.random() < .5; const w = 40 + Math.random() * 90;
+  return { x: side ? Math.random() * .22 : .78 + Math.random() * .22, y, w, h: 50 + Math.random() * 140, hue: 220 + Math.random() * 40, z: .4 + Math.random() * .5 }; }
+function paintHud(){
+  document.getElementById('hearts').textContent = '❤️'.repeat(R.hearts) + '🖤'.repeat(3 - R.hearts);
+  document.getElementById('qc').textContent = R.coins;
+  const m = mult(); document.getElementById('boost').textContent = (F.shield ? '🛡️ ' : '') + (m > 1 ? 'BOOST ×' + m : (F.streak ? '🔥 ' + F.streak : ''));
+}
+const mult = () => F.streak >= 6 ? 3 : F.streak >= 3 ? 2 : 1;
 function spawnGate(){
   const { it, cells, T } = F.pending; F.pending = null;
   const gh = clamp(F.H * .13, 80, 120);
@@ -292,7 +421,6 @@ function update(dt){
   F.stars.forEach(s => { s.y += dt * s.z * .25; if (s.y > 1) { s.y = 0; s.x = Math.random(); } });
   F.bg.forEach((b, k) => { b.y += sp * b.z * dt; if (b.y - b.h > F.H) F.bg[k] = newBuilding(-160); });
   if (F.pending) { F.waitGate -= dt; if (F.waitGate <= 0) spawnGate(); }
-  if (F.waitEnd != null) { F.waitEnd -= dt; if (F.waitEnd <= 0) { F.waitEnd = null; endFlight(); return; } }
   // gate
   const g = F.gate;
   if (g) {
@@ -327,38 +455,6 @@ function update(dt){
   const c = trailColor();
   F.parts.push({ x: F.heroX + (Math.random() - .5) * 14, y: F.heroY + 26, vx: (Math.random() - .5) * 30, vy: 120 + Math.random() * 60, life: .45, max: .45, color: c === 'rainbow' ? 'hsl(' + ((F.t * 300) % 360) + ',100%,60%)' : c, r: 5 });
   F.shake = Math.max(0, F.shake - dt); F.flash = Math.max(0, F.flash - dt);
-}
-function resolveGate(){
-  const g = F.gate; F.gate = null;
-  const cell = g.cells.find(c => c.lane === F.lane);
-  const it = g.it; R.total++;
-  if (cell && cell.ok) {
-    F.streak++; R.correct++; mark(it, true); R.bestStreak = Math.max(R.bestStreak, F.streak);
-    const m = mult(); const xp = 10 * m; R.xp += xp; R.coins += 3 * m;
-    if (F.streak === 3 || F.streak === 6) { sfx('boost'); toast('BOOST ×' + mult() + '!'); } else { sfx('good'); toast(rnd(TH.good) + ' +' + xp); }
-    if (F.streak === 5) { F.shield = true; toast('🛡️ SHIELD!'); }
-    burst(laneX(F.lane), F.heroY - 20, '#3dff9a', 26);
-    setTimeout(() => speak(fullSay(it)), 120);
-    paintHud(); nextQuestion();
-  } else {
-    F.streak = 0; F.hearts--; F.shake = .5; F.flash = .4; sfx('bad'); recordMiss(it);
-    burst(F.heroX, F.heroY, '#ff4d6d', 30); paintHud();
-    F.paused = true;
-    const box = document.getElementById('mbox'); box.className = 'box';
-    box.innerHTML = `<div class="spread"><h2 style="color:var(--hot)">✘ ${esc(cell && !cell.wall ? UI.wrong : UI.missed)}</h2><button class="spk" id="mspk">🔊</button></div>
-      <p style="margin-top:6px"><span class="muted">${esc(UI.rightAnswer)}</span> <b style="color:var(--good);font-size:22px">${esc(answerText(it))}</b></p>
-      ${it.t !== 'listen' && it.t !== 'sound' ? `<p style="margin-top:6px"><i>${esc(fullSay(it))}</i></p>` : ''}
-      <p style="margin-top:8px">${esc(it.ex)}</p>
-      <div style="text-align:right;margin-top:14px"><button class="btn" id="mgo">${esc(F.hearts > 0 ? UI.next : UI.crash)}</button></div>`;
-    document.getElementById('modal').style.display = 'flex';
-    document.getElementById('mspk').onclick = () => speak(fullSay(it));
-    setTimeout(() => speak(fullSay(it)), 200);
-    document.getElementById('mgo').onclick = () => {
-      document.getElementById('modal').style.display = 'none'; box.innerHTML = '';
-      if (F.hearts <= 0) { R.crashed = true; stopFlight(); screenResult(); return; }
-      F.paused = false; F.last = performance.now(); nextQuestion();
-    };
-  }
 }
 function burst(x, y, color, n){ for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, s = 80 + Math.random() * 260; F.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: .6, max: .6, color, r: 3 + Math.random() * 4 }); } }
 function toast(t){ const g = document.getElementById('game') || document.getElementById('pen'); if (!g) return; const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; g.appendChild(d); setTimeout(() => d.remove(), 1000); }
@@ -412,10 +508,19 @@ function drawGate(g){
     const pulse = .6 + Math.sin(F.t * 5) * .2;
     ctx.fillStyle = 'rgba(14,30,70,.88)'; rr(ctx, x, y, w, h, 14); ctx.fill();
     ctx.shadowColor = '#3ad1ff'; ctx.shadowBlur = 16 * pulse; ctx.strokeStyle = '#3ad1ff'; ctx.lineWidth = 3; ctx.stroke(); ctx.shadowBlur = 0;
-    let fs = clamp(F.laneW / 7.5, 13, 22), lines;
-    for (let k = 0; k < 6; k++) { ctx.font = `600 ${fs}px Newsreader, Georgia, serif`; lines = wrapLines(ctx, c.text, w - 14); if (lines.length * fs * 1.15 <= h - 12) break; fs -= 2; }
-    ctx.fillStyle = '#fff'; const top = y + h / 2 - (lines.length - 1) * fs * 1.15 / 2;
-    lines.forEach((ln, k) => ctx.fillText(ln, x + w / 2, top + k * fs * 1.15));
+    // English answer, and its Bulgarian translation underneath when translation is on
+    const tr = TR && c.tr ? c.tr : null;
+    let fs = clamp(F.laneW / 7.5, 13, 22), lines, tl = [];
+    for (let k = 0; k < 8; k++) {
+      ctx.font = `600 ${fs}px Newsreader, Georgia, serif`; lines = wrapLines(ctx, c.text, w - 14);
+      if (tr) { ctx.font = `italic ${fs * .78}px Newsreader, Georgia, serif`; tl = wrapLines(ctx, tr, w - 14); }
+      if (lines.length * fs * 1.15 + tl.length * fs * .9 <= h - 10) break; fs -= 2;
+    }
+    const total = lines.length * fs * 1.15 + tl.length * fs * .9;
+    let yy = y + h / 2 - total / 2 + fs * .55;
+    ctx.fillStyle = '#fff'; ctx.font = `600 ${fs}px Newsreader, Georgia, serif`;
+    lines.forEach(ln => { ctx.fillText(ln, x + w / 2, yy); yy += fs * 1.15; });
+    if (tl.length) { ctx.fillStyle = '#9fd8ff'; ctx.font = `italic ${fs * .78}px Newsreader, Georgia, serif`; tl.forEach(ln => { ctx.fillText(ln, x + w / 2, yy - fs * .15); yy += fs * .9; }); }
   });
 }
 function pauseMenu(){
@@ -427,150 +532,170 @@ function pauseMenu(){
   document.getElementById('mq').onclick = () => { stopFlight(); screenMap(); };
 }
 function stopFlight(){ if (!F) return; F.running = false; window.removeEventListener('resize', F.resize); window.removeEventListener('keydown', F.key); F = null; document.body.style.overflow = ''; }
-function endFlight(){ stopFlight(); afterFlight(); }
-function afterFlight(){ if (R.order.length) screenSuper(0); else screenPenalties(); }
 
 /* ---------- 3. SUPER SHOT (order) ---------- */
-function screenSuper(oi){
+function screenSuper(n){
   setHome(true, true);
-  const it = R.order[oi];
+  document.body.style.overflow = '';
+  const it = R.steps[n].it;
   const toks = shuffle(it.s.split(' ').map((w, j) => ({ w, j }))); let built = [], answered = false;
-  $app.innerHTML = `<div class="spread"><h2>⚡ ${esc(UI.superTitle)} ${oi + 1}/${R.order.length}</h2><span class="chip">⚡ × <b id="sc">${R.supers}</b></span></div>
+  $app.innerHTML = `<div class="spread"><h2>⚡ ${esc(UI.superTitle)}</h2><span class="chip">⚡ × <b id="sc">${R.supers}</b></span></div>
+    ${navBar(n)}
     <p class="muted" style="font-size:15px">${esc(UI.superHint)}</p>
-    <div class="card"><div style="font-size:19px;margin-bottom:10px">${esc(it.q)}</div><div class="built" id="built"></div>
-    <div class="toks">${toks.map((t, n) => `<button class="tok" data-n="${n}">${esc(t.w)}</button>`).join('')}</div>
+    <div class="card"><div class="qrow"><div style="font-size:19px;flex:1">${esc(it.q)}${trLine(isBg(it.q) ? it.q_tr : null)}</div>${trBtn()}</div><div class="built" id="built"></div>
+    <div class="toks">${toks.map((t, k) => `<button class="tok" data-n="${k}">${esc(t.w)}</button>`).join('')}</div>
     <div class="row" style="margin-top:14px"><button class="btn ghost small" id="br">${esc(UI.reset)}</button><button class="btn" id="bc" style="flex:1">${esc(UI.check)}</button></div><div id="sfb"></div></div>`;
+  wireCommon($app, n, () => screenSuper(n));
   const paint = () => {
-    document.getElementById('built').innerHTML = built.map((n, p) => `<button class="tok" data-p="${p}">${esc(toks[n].w)}</button>`).join('');
+    document.getElementById('built').innerHTML = built.map((k, p) => `<button class="tok" data-p="${p}">${esc(toks[k].w)}</button>`).join('');
     $app.querySelectorAll('.toks .tok').forEach(t => t.classList.toggle('used', built.includes(+t.dataset.n)));
     $app.querySelectorAll('#built .tok').forEach(t => t.onclick = () => { if (answered) return; built.splice(+t.dataset.p, 1); paint(); });
   };
-  $app.querySelectorAll('.toks .tok').forEach(t => t.onclick = () => { if (answered) return; const n = +t.dataset.n; if (!built.includes(n)) { built.push(n); paint(); } });
+  $app.querySelectorAll('.toks .tok').forEach(t => t.onclick = () => { if (answered) return; const k = +t.dataset.n; speak(toks[k].w); if (!built.includes(k)) { built.push(k); paint(); } });
   document.getElementById('br').onclick = () => { if (!answered) { built = []; paint(); } };
   document.getElementById('bc').onclick = () => {
     if (answered || built.length !== toks.length) return; answered = true;
-    const ok = built.map(n => toks[n].w).join(' ') === it.s; R.total++;
-    if (ok) { R.correct++; mark(it, true); R.supers++; R.xp += 15; R.coins += 5; sfx('boost'); } else { sfx('bad'); recordMiss(it); }
+    const ok = built.map(k => toks[k].w).join(' ') === it.s;
+    const first = answer(n, ok, it, 15, 5);
+    if (ok && first) R.supers++;
+    sfx(ok ? 'boost' : 'bad');
     document.getElementById('sc').textContent = R.supers;
-    document.getElementById('sfb').innerHTML = `<div class="card" style="border:2px solid ${ok ? 'var(--good)' : 'var(--hot)'}"><h3 style="color:${ok ? 'var(--good)' : 'var(--hot)'}">${ok ? '⚡ +1 SUPER SHOT!' : '✘'}</h3>
-      <p><i>${esc(it.s)}</i></p><p class="muted">${esc(it.ex)}</p><div style="text-align:right;margin-top:10px"><button class="btn" id="bn">${esc(UI.next)}</button></div></div>`;
+    document.getElementById('sfb').innerHTML = `<div class="card" style="border:2px solid ${ok ? 'var(--good)' : 'var(--hot)'}"><h3 style="color:${ok ? 'var(--good)' : 'var(--hot)'}">${ok ? (first ? '⚡ +1 SUPER SHOT!' : '✓') : '✘'}</h3>
+      <p><i>${esc(it.s)}</i> ${spkBtn(it.s)}</p><p class="muted">${esc(it.ex)}</p>
+      <div class="row" style="justify-content:flex-end;margin-top:10px">${ok ? '' : `<button class="btn ghost" id="bAgain2">↺ ${esc(UI.tryAgain)}</button>`}<button class="btn" id="bn">${esc(UI.next)}</button></div></div>`;
+    wireCommon(document.getElementById('sfb'), n, () => {});
     speak(it.s);
-    document.getElementById('bn').onclick = () => oi + 1 < R.order.length ? screenSuper(oi + 1) : screenPenalties();
+    document.getElementById('bn').onclick = () => go(n + 1);
+    const ba = document.getElementById('bAgain2'); if (ba) ba.onclick = () => screenSuper(n);
   };
 }
 
 /* ---------- 4. PENALTY BOSS ---------- */
-function screenPenalties(){
-  setHome(true, true);
-  const pool = R.all.concat(R.flight).filter((it, k, a) => ['mc','tf','listen','sound'].includes(it.t) && a.findIndex(x => x.qid === it.qid) === k);
+// The goal is at the top, the hero and the ball under it, the answers at the bottom.
+// Right answer: the hero scores. Wrong answer: the goalkeeper saves.
+function penKicks(){
+  if (R.kicks) return R.kicks;
+  const pool = R.all.concat(R.flight).filter((it, k, a) => FLIGHT_T.includes(it.t) && a.findIndex(x => x.qid === it.qid) === k);
   const missed = shuffle(pool.filter(it => R.missedIds.includes(it.qid)));
   const rest = shuffle(pool.filter(it => !R.missedIds.includes(it.qid)));
-  const kicks = missed.concat(rest).slice(0, 5);
-  let k = 0, busy = false; R.goals = 0; R.shots = kicks.length; const res = [];
-  document.body.style.overflow = 'hidden';
-  $app.innerHTML = `<div id="pen"><div class="stadium"></div>
-    <div class="ptop"><div class="spread mono"><span>${R.T.vemoji} BOSS: ${esc(R.T.villain)}</span><span class="dots" id="dots"></span><span>⚡ <b id="psup">${R.supers}</b></span></div>
-    <div id="qtext" style="margin-top:6px"><div class="t" id="pq"></div><button class="spk" id="pspk">🔊</button></div></div>
-    <div id="goalbox"></div><div id="keeper">${R.T.vemoji}</div><div id="shooter">${heroEmoji()}</div><div id="ball">${ballEmoji()}</div><div id="penBig"></div>
-    <div id="penBottom"><button class="btn blue" id="bSuper">${esc(UI.useSuper)}</button></div></div>`;
-  const goal = document.getElementById('goalbox'), keeper = document.getElementById('keeper'), ball = document.getElementById('ball');
-  function layout(){
-    const pt = document.querySelector('#pen .ptop').getBoundingClientRect();
-    goal.style.top = (pt.bottom + 14) + 'px';
-    const gb = goal.getBoundingClientRect();
-    keeper.style.top = (gb.bottom - keeper.offsetHeight * .9) + 'px'; keeper.style.bottom = 'auto';
-    const by = Math.min(window.innerHeight - 140, gb.bottom + (window.innerHeight - gb.bottom) * .45);
-    ball.dataset.y = by; document.getElementById('shooter').style.top = (by + 10) + 'px';
-    if (!busy) { ball.style.transition = 'none'; ball.style.left = '50%'; ball.style.top = by + 'px'; ball.style.transform = 'translate(-50%,0) scale(1)'; }
-  }
-  window.onresize = layout;
-  const dots = () => { document.getElementById('dots').innerHTML = kicks.map((_, j) => `<span class="${res[j] === true ? 'g' : res[j] === false ? 's' : ''}"></span>`).join(''); };
-  function setup(){
-    busy = false; const it = kicks[k];
+  return (R.kicks = missed.concat(rest).slice(0, 5).map(it => {
     let opts;
-    if (it.t === 'tf') opts = [{ text: 'TRUE', ok: it.a === true }, { text: 'FALSE', ok: it.a === false }];
-    else { const wrong = shuffle(it.opts.map((o, j) => j).filter(j => j !== it.a)).slice(0, 3); opts = shuffle([it.a, ...wrong]).map(j => ({ text: it.opts[j], ok: j === it.a })); }
-    const two = opts.length === 2; const pos = two ? [0, 1] : opts.length === 3 ? shuffle([0, 1, 2, 3]).slice(0, 3) : [0, 1, 2, 3];
-    goal.innerHTML = opts.map((o, j) => `<button class="corner c${pos[j]} ${two ? 'two' : ''}" data-ok="${o.ok ? 1 : 0}" data-c="${pos[j]}">${esc(o.text)}</button>`).join('');
-    const pq = document.getElementById('pq');
-    pq.innerHTML = it.t === 'listen' ? esc(UI.listenGate) : it.t === 'sound' ? esc(UI.soundGate) + ' <b style="color:var(--accent)">' + esc(it.say) + '</b>' : it.t === 'tf' ? esc(it.q) + ' <span class="mono" style="color:var(--accent2)">TRUE / FALSE?</span>' : qHtml(it.q);
-    document.getElementById('pspk').onclick = () => speak(it.t === 'listen' || it.t === 'sound' ? it.say : it.q);
-    if (it.t === 'listen' || it.t === 'sound') setTimeout(() => speak(it.say), 300);
-    keeper.style.transform = 'translateX(-50%)';
-    document.getElementById('bSuper').disabled = R.supers <= 0 || opts.length <= 2;
-    dots(); layout();
-    goal.querySelectorAll('.corner').forEach(b => b.onclick = () => shoot(b, it));
-  }
-  document.getElementById('bSuper').onclick = () => {
-    if (busy || R.supers <= 0) return;
-    const wrongs = shuffle(Array.from(goal.querySelectorAll('.corner[data-ok="0"]:not(.dead)')));
-    if (wrongs.length < 2) return;
-    wrongs.slice(0, 2).forEach(b => b.classList.add('dead'));
-    R.supers--; document.getElementById('psup').textContent = R.supers; document.getElementById('bSuper').disabled = true; sfx('boost'); toast('⚡ SUPER SHOT!');
+    if (it.t === 'tf') opts = [{ text: 'TRUE', tr: 'ВЯРНО', ok: it.a === true }, { text: 'FALSE', tr: 'НЕВЯРНО', ok: it.a === false }];
+    else { const wrong = shuffle(it.opts.map((o, j) => j).filter(j => j !== it.a)).slice(0, 3); opts = shuffle([it.a, ...wrong]).map(j => ({ text: it.opts[j], tr: (it.opts_tr || [])[j], ok: j === it.a })); }
+    return { it, opts };
+  }));
+}
+function screenPenalties(n){
+  setHome(true, true);
+  document.body.style.overflow = 'hidden';
+  const pens = R.steps.map((s, k) => k).filter(k => R.steps[k].ph === 'pen');
+  const kick = penKicks()[R.steps[n].k], it = kick.it, opts = kick.opts;
+  let busy = false, dead = [];
+  const render = () => {
+    $app.innerHTML = `<div id="pen"><div class="stadium"></div>
+      <div class="ptop"><div class="spread mono"><span>BOSS: ${esc(R.T.villain)}</span><span class="dots" id="dots">${pens.map(k => `<span class="${R.res[k] === true ? 'g' : R.res[k] === false ? 's' : ''} ${k === n ? 'cur' : ''}"></span>`).join('')}</span><span>⚡ <b id="psup">${R.supers}</b></span></div>
+        <div id="qtext" style="margin-top:6px"><div class="t" id="pq">${questionHtml(it, UI.listenShot)}</div><div class="qbtns">${spkBtn(questionSay(it, it.t === 'listen' ? null : opts), 'lg')}${trBtn()}</div></div>
+        ${navBar(n)}</div>
+      <div id="goalwrap"><div id="goalbox"></div><div id="keeper" aria-hidden="true">🧤</div></div>
+      <div id="kickzone"><div id="shooter" aria-hidden="true">${heroEmoji()}</div><div id="ball">${ballEmoji()}</div></div>
+      <div class="popts ${opts.length === 2 ? 'two' : ''}" id="popts">${opts.map((o, j) => `<button class="popt ${dead.includes(j) ? 'dead' : ''}" data-ok="${o.ok ? 1 : 0}" data-j="${j}"><span class="ptx">${esc(o.text)}${trLine(o.tr)}</span>${it.t === 'listen' ? '' : spkBtn(o.text)}</button>`).join('')}</div>
+      <div id="penBottom"><button class="btn blue" id="bSuper" ${R.supers <= 0 || opts.length <= 2 || dead.length ? 'disabled' : ''}>${esc(UI.useSuper)}</button></div>
+      <div id="penBig"></div></div>`;
+    wireCommon($app, n, render);
+    $app.querySelectorAll('.popt').forEach(b => b.onclick = () => shoot(b));
+    document.getElementById('bSuper').onclick = () => {
+      if (busy || R.supers <= 0 || dead.length) return;
+      dead = shuffle(opts.map((o, j) => j).filter(j => !opts[j].ok)).slice(0, 2);
+      R.supers--; sfx('boost'); render(); toast('⚡ SUPER SHOT!');
+    };
   };
-  function shoot(btn, it){
-    if (busy) return; busy = true;
-    const ok = btn.dataset.ok === '1', c = +btn.dataset.c;
-    const gb = goal.getBoundingClientRect(), bb = btn.getBoundingClientRect();
-    const tx = bb.left + bb.width / 2, ty = bb.top + bb.height / 2;
-    ball.style.transition = 'all .55s cubic-bezier(.25,.8,.35,1)'; ball.style.left = tx + 'px'; ball.style.top = (ty - 20) + 'px'; ball.style.transform = 'translate(-50%,0) scale(.55) rotate(540deg)';
-    const side = c % 2 === 0 ? -1 : 1, high = c < 2;
-    const diveSide = ok ? -side : side;
-    setTimeout(() => { keeper.style.transform = `translateX(calc(-50% + ${diveSide * gb.width * .3}px)) translateY(${high ? -gb.height * .35 : 0}px) rotate(${diveSide * 70}deg)`; }, 120);
+  render();
+  if (it.t === 'listen' || it.t === 'sound') setTimeout(() => speak(it.say), 300);
+  function shoot(btn){
+    if (busy || btn.classList.contains('dead')) return; busy = true;
+    const ok = btn.dataset.ok === '1';
+    $app.querySelectorAll('.popt').forEach(b => b.disabled = true);
+    const goal = document.getElementById('goalbox'), keeper = document.getElementById('keeper'), ball = document.getElementById('ball'), shooter = document.getElementById('shooter');
+    const gb = goal.getBoundingClientRect(), b0 = ball.getBoundingClientRect();
+    // where the ball goes: a corner of the net for a goal, the goalkeeper's glove for a save
+    const sideX = Math.random() < .5 ? -1 : 1, high = Math.random() < .6;
+    const tx = ok ? gb.left + gb.width * (.5 + sideX * .36) : gb.left + gb.width * (.5 - sideX * .12);
+    const ty = ok ? gb.top + gb.height * (high ? .3 : .72) : gb.top + gb.height * .7;
+    shooter.classList.add('kick');
+    ball.style.position = 'fixed'; ball.style.left = b0.left + 'px'; ball.style.top = b0.top + 'px'; ball.style.margin = '0';
     setTimeout(() => {
-      btn.classList.add(ok ? 'ok' : 'no'); if (!ok) goal.querySelector('.corner[data-ok="1"]').classList.add('ok');
-      res[k] = ok; R.total++;
-      if (ok) { R.goals++; R.correct++; mark(it, true); R.xp += 15; R.coins += 10; sfx('goal'); speak(fullSay(it)); }
-      else { sfx('bad'); recordMiss(it); }
+      ball.style.transition = 'left .5s cubic-bezier(.25,.8,.35,1), top .5s cubic-bezier(.25,.8,.35,1), transform .5s';
+      ball.style.left = (tx - b0.width * .3) + 'px'; ball.style.top = (ty - b0.height * .3) + 'px'; ball.style.transform = 'scale(.6) rotate(540deg)';
+      keeper.style.transform = ok ? `translateX(calc(-50% + ${-sideX * gb.width * .3}px)) rotate(${-sideX * 60}deg)` : `translateX(calc(-50% + ${-sideX * gb.width * .12}px)) translateY(-10px)`;
+    }, 160);
+    setTimeout(() => {
+      if (ok) { const r = document.createElement('span'); r.className = 'ripple'; r.style.left = (tx - gb.left - goal.clientLeft) + 'px'; r.style.top = (ty - gb.top - goal.clientTop) + 'px'; goal.appendChild(r); }
+      btn.classList.add(ok ? 'ok' : 'no'); if (!ok) $app.querySelector('.popt[data-ok="1"]').classList.add('ok');
+      answer(n, ok, it, 15, 10);
+      document.getElementById('dots').innerHTML = pens.map(k => `<span class="${R.res[k] === true ? 'g' : R.res[k] === false ? 's' : ''} ${k === n ? 'cur' : ''}"></span>`).join('');
+      if (ok) { sfx('goal'); speak(fullSay(it)); } else sfx('bad');
       const big = document.getElementById('penBig'); big.textContent = ok ? UI.goal : UI.saved; big.style.color = ok ? 'var(--accent)' : 'var(--hot)';
-      big.classList.remove('show'); void big.offsetWidth; big.classList.add('show'); dots();
+      big.classList.remove('show'); void big.offsetWidth; big.classList.add('show');
       if (!ok) {
         const mb = document.createElement('div'); mb.id = 'modal'; mb.style.display = 'flex';
         mb.innerHTML = `<div class="box"><div class="spread"><h2 style="color:var(--hot)">${esc(UI.saved)}</h2><button class="spk" id="mspk">🔊</button></div>
           <p><span class="muted">${esc(UI.rightAnswer)}</span> <b style="color:var(--good);font-size:22px">${esc(answerText(it))}</b></p>
           ${it.t !== 'listen' && it.t !== 'sound' ? `<p style="margin-top:6px"><i>${esc(fullSay(it))}</i></p>` : ''}<p style="margin-top:8px">${esc(it.ex)}</p>
-          <div style="text-align:right;margin-top:12px"><button class="btn" id="mgo">${esc(UI.next)}</button></div></div>`;
-        setTimeout(() => { document.getElementById('pen').appendChild(mb); document.getElementById('mspk').onclick = () => speak(fullSay(it)); speak(fullSay(it));
-          document.getElementById('mgo').onclick = () => { mb.remove(); advance(); }; }, 900);
-      } else setTimeout(advance, 1500);
-    }, 560);
+          <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" id="mretry">↺ ${esc(UI.tryAgain)}</button><button class="btn" id="mgo">${esc(UI.next)}</button></div></div>`;
+        setTimeout(() => { const pen = document.getElementById('pen'); if (!pen) return; pen.appendChild(mb); document.getElementById('mspk').onclick = () => speak(fullSay(it)); speak(fullSay(it));
+          document.getElementById('mgo').onclick = () => go(n + 1);
+          document.getElementById('mretry').onclick = () => go(n); }, 900);
+      } else setTimeout(() => { if (R && R.cur === n && document.getElementById('pen')) go(n + 1); }, 1500);
+    }, 700);
   }
-  function advance(){ k++; if (k < kicks.length) setup(); else { window.onresize = null; document.body.style.overflow = ''; screenResult(); } }
-  setup();
 }
 
 /* ---------- RESULT ---------- */
-// The server decides the stars, XP and coins; the page only shows what it says.
-async function screenResult(){
+// The result shows at once; saving runs in the background. The server decides the
+// final stars, XP and coins, and the screen is updated when its answer arrives.
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error('timeout'), { kind: 'network' })), ms))]);
+function screenResult(){
   setHome(true, false);
   document.body.style.overflow = '';
-  const L = R.L, run = { level: R.i + 1, correct: R.correct, total: Math.max(1, R.total), goals: R.goals, shots: R.shots,
+  const run = { level: R.i + 1, correct: R.correct, total: Math.max(1, R.total), goals: R.goals, shots: R.shots,
     crashed: R.crashed, xp: R.xp, coins: R.coins, answers: R.answers, duration: Math.round((Date.now() - R.t0) / 1000) };
-  $app.innerHTML = `${hud()}<div class="card" style="text-align:center"><h2>${esc(UI.saving)}</h2></div>`;
-  let res = null, saveErr = '';
-  try { res = await DB.finishLevel(GAME, run); applyState(res.state); }
-  catch(e) { saveErr = e.kind === 'tooFast' ? UI.errTooFast : e.kind === 'network' ? UI.errNet : UI.saveFail; }
-  const pct = res ? res.pct : Math.round(100 * R.correct / run.total);
-  const won = res ? res.won : (!R.crashed && R.goals >= 3);
-  const stars = res ? res.stars : 0;
+  const pct = Math.round(100 * run.correct / run.total), won = !R.crashed && R.goals >= 3;
+  const stars = !won ? 0 : pct >= 90 ? 3 : pct >= 70 ? 2 : 1;   // same rule as the server
   const title = R.crashed ? UI.crash : won ? UI.win : UI.lose;
   const rev = R.wrongItems.map(it => `<li><b>${esc(it.t === 'order' ? '' : (it.t === 'listen' || it.t === 'sound' ? '🔊 ' + it.say : it.q))}</b> → <span style="color:var(--good)">${esc(answerText(it))}</span><br><span class="muted" style="font-size:15px">${esc(it.ex)}</span></li>`).join('');
-  $app.innerHTML = `${hud()}
+  $app.innerHTML = `<div id="resHud">${hud()}</div>
   <div class="card" style="text-align:center">
-    <div style="font-size:64px">${R.crashed ? '💥' : won ? '🏆 ' + heroEmoji() : R.T.vemoji}</div>
+    <div style="font-size:64px">${R.crashed ? '💥' : won ? '🏆' : '⚽'}</div>
     <h1 style="font-size:clamp(40px,9vw,64px)">${esc(title)}</h1>
     ${R.crashed ? `<p>${esc(UI.crashText)}</p>` : !won ? `<p>${esc(UI.loseText)}</p>` : ''}
     <div class="big-stars" id="resStars">${starStr(stars)}</div>
-    <p class="mono" style="margin-top:8px">${esc(UI.goals)}: ${R.goals}/${R.shots || 5} · ${R.correct}/${R.total} (${pct}%)${res ? ` · ⚡ +${res.xp_gained} XP · 🪙 +${res.coins_gained}` : ''} · 🔥 ${R.bestStreak}</p>
-    ${saveErr ? `<p class="err" id="saveErr" style="margin-top:8px">${esc(saveErr)}</p><button class="btn small blue" id="bRetrySave">${esc(UI.retrySave)}</button>` : `<p class="mono" style="color:var(--good)" id="savedOk">${esc(UI.savedOk)}</p>`}
+    <p class="mono" style="margin-top:8px">${esc(UI.goals)}: ${R.goals}/${R.shots || 5} · ${R.correct}/${R.total} (${pct}%) · 🔥 ${R.bestStreak}<span id="resGain"></span></p>
+    <div id="saveBox" class="mono muted" style="min-height:24px;margin-top:6px">${esc(UI.saving)}</div>
   </div>
   ${rev ? `<div class="card"><div class="mono muted">${esc(UI.review)}</div><ul class="rev" style="padding-left:20px;margin-top:6px">${rev}</ul></div>` : ''}
   <div class="row"><button class="btn ghost" id="bMap">${esc(UI.back)}</button><button class="btn blue" id="bAgain" style="flex:1">${esc(UI.retry)}</button>
-  ${R.i + 1 < LEVELS.length ? `<button class="btn" id="bNext" style="flex:1">LEVEL ${R.i + 2} ▶</button>` : ''}</div><div class="status" id="status"></div>`;
+  ${R.i + 1 < LEVELS.length ? `<button class="btn" id="bNext" style="flex:1">LEVEL ${R.i + 2} ▶</button>` : ''}</div>`;
   document.getElementById('bMap').onclick = screenMap;
   document.getElementById('bAgain').onclick = () => startRun(R.i);
   const bn = document.getElementById('bNext'); if (bn) bn.onclick = () => screenIntro(R.i + 1);
-  const br = document.getElementById('bRetrySave'); if (br) br.onclick = () => screenResult();
+  saveRun(run);
+}
+async function saveRun(run){
+  const box = () => document.getElementById('saveBox');
+  try {
+    const res = await withTimeout(DB.finishLevel(GAME, run), 15000);
+    applyState(res.state);
+    if (!box()) return;                     // the player already left this screen
+    document.getElementById('resStars').textContent = starStr(res.stars);
+    document.getElementById('resGain').textContent = ` · ⚡ +${res.xp_gained} XP · 🪙 +${res.coins_gained}`;
+    document.getElementById('resHud').innerHTML = hud();
+    box().innerHTML = `<span style="color:var(--good)" id="savedOk">${esc(UI.savedOk)}</span>`;
+  } catch(e) {
+    if (!box()) return;
+    const msg = e.kind === 'tooFast' ? UI.errTooFast : e.kind === 'network' ? UI.errNet : UI.saveFail;
+    box().innerHTML = `<span class="err" id="saveErr">${esc(msg)}</span> ${e.kind === 'tooFast' ? '' : `<button class="btn small blue" id="bRetrySave">${esc(UI.retrySave)}</button>`}`;
+    const br = document.getElementById('bRetrySave'); if (br) br.onclick = () => { box().textContent = UI.saving; saveRun(run); };
+  }
 }
 
 /* ===================== SHOP / BOARD ===================== */

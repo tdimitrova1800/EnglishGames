@@ -67,3 +67,54 @@ test('shop: coins from a level buy an item, which stays equipped', async ({ page
   await page.click('#bShop');
   await expect(page.locator('[data-eq="trail_fire"]')).toContainText('ИЗБРАН');
 });
+
+test('skip and back: move between questions and answer again', async ({ page }) => {
+  await login(page);
+  await page.click('.lvl[data-i="0"]'); await page.click('#bGo');
+  await expect(page.locator('#stepNo')).toHaveText(/^1\//);
+  await page.click('[data-nav="1"]');                       // skip the matching task
+  await expect(page.locator('#stepNo')).toHaveText(/^2\//);
+  await expect(page.locator('#cv')).toBeVisible();          // now flying
+  await page.click('#qpanel [data-nav="-1"]');               // back to the matching task
+  await expect(page.locator('#stepNo')).toHaveText(/^1\//);
+  await expect(page.locator('.mt').first()).toBeVisible();
+  // skip everything to the end: the game reminds about the skipped questions
+  for (let k = 0; k < 40 && !(await page.locator('#skipped').count()); k++) {
+    await page.locator('[data-nav="1"]').first().click();
+    await page.waitForTimeout(50);
+  }
+  await expect(page.locator('#skipped')).toContainText('пропуснати');
+  await page.click('#bOpen');
+  await expect(page.locator('#stepNo')).toHaveText(/^1\//);
+});
+
+test('translation: questions and answers show Bulgarian under English', async ({ page }) => {
+  await login(page);
+  await page.click('.lvl[data-i="0"]');
+  await page.click('[data-tr]');                            // turn translation on in the intro
+  await expect(page.locator('.tr').first()).toBeVisible();
+  await page.click('#bGo');
+  await expect(page.locator('.mt .tr').first()).toBeVisible();   // match pairs are translated
+  await page.click('[data-nav="1"]');
+  await expect(page.locator('#qt .tr')).toBeVisible();     // flight question is translated
+  await page.click('#qpanel [data-tr]');                     // and it can be switched off
+  await expect(page.locator('#qt .tr')).toHaveCount(0);
+});
+
+test('penalties: goal on top, hero and ball under it, answers at the bottom', async ({ page }) => {
+  await login(page);
+  await page.click('.lvl[data-i="0"]'); await page.click('#bGo');
+  for (let k = 0; k < 40 && !(await page.locator('#pen').count()); k++) {
+    await page.locator('[data-nav="1"]').first().click();
+    await page.waitForTimeout(50);
+  }
+  const goal = await page.locator('#goalbox').boundingBox();
+  const hero = await page.locator('#shooter').boundingBox();
+  const opt = await page.locator('.popt').first().boundingBox();
+  expect(hero.y).toBeGreaterThan(goal.y + goal.height - 5);
+  expect(opt.y).toBeGreaterThan(hero.y + hero.height - 5);
+  expect(opt.y + opt.height).toBeLessThanOrEqual(page.viewportSize().height);
+  await expect(page.locator('.popt .spk').first()).toBeVisible();  // every answer can be read aloud
+  await page.locator('.popt[data-ok="1"]').first().click();
+  await expect(page.locator('#penBig')).toHaveText('GOAL!');
+});
