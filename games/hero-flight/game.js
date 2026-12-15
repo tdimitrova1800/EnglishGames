@@ -471,16 +471,16 @@ function screenPenalties(){
   $app.innerHTML = `<div id="pen"><div class="stadium"></div>
     <div class="ptop"><div class="spread mono"><span>${R.T.vemoji} BOSS: ${esc(R.T.villain)}</span><span class="dots" id="dots"></span><span>⚡ <b id="psup">${R.supers}</b></span></div>
     <div id="qtext" style="margin-top:6px"><div class="t" id="pq"></div><button class="spk" id="pspk">🔊</button></div></div>
-    <div id="goalbox"></div><div id="keeper" aria-hidden="true">🧤</div><div id="ball">${ballEmoji()}</div><div id="penBig"></div>
+    <div id="goalbox"></div><div id="keeper" aria-hidden="true">🧤</div><div id="shooter" aria-hidden="true">${heroEmoji()}</div><div id="ball">${ballEmoji()}</div><div id="penBig"></div>
     <div id="penBottom"><button class="btn blue" id="bSuper">${esc(UI.useSuper)}</button></div></div>`;
-  const goal = document.getElementById('goalbox'), keeper = document.getElementById('keeper'), ball = document.getElementById('ball');
+  const goal = document.getElementById('goalbox'), keeper = document.getElementById('keeper'), ball = document.getElementById('ball'), shooter = document.getElementById('shooter');
   function layout(){
     const pt = document.querySelector('#pen .ptop').getBoundingClientRect();
     goal.style.top = (pt.bottom + 14) + 'px';
     const gb = goal.getBoundingClientRect();
     keeper.style.top = (gb.bottom - keeper.offsetHeight * .9) + 'px'; keeper.style.bottom = 'auto';
     const by = Math.min(window.innerHeight - 140, gb.bottom + (window.innerHeight - gb.bottom) * .45);
-    ball.dataset.y = by;
+    ball.dataset.y = by; shooter.style.left = '50%'; shooter.style.top = by + 'px';
     if (!busy) { ball.style.transition = 'none'; ball.style.left = '50%'; ball.style.top = by + 'px'; ball.style.transform = 'translate(-50%,0) scale(1)'; }
   }
   window.onresize = layout;
@@ -491,12 +491,12 @@ function screenPenalties(){
     if (it.t === 'tf') opts = [{ text: 'TRUE', ok: it.a === true }, { text: 'FALSE', ok: it.a === false }];
     else { const wrong = shuffle(it.opts.map((o, j) => j).filter(j => j !== it.a)).slice(0, 3); opts = shuffle([it.a, ...wrong]).map(j => ({ text: it.opts[j], ok: j === it.a })); }
     const two = opts.length === 2; const pos = two ? [0, 1] : opts.length === 3 ? shuffle([0, 1, 2, 3]).slice(0, 3) : [0, 1, 2, 3];
-    goal.innerHTML = opts.map((o, j) => `<button class="corner c${pos[j]} ${two ? 'two' : ''}" data-ok="${o.ok ? 1 : 0}" data-c="${pos[j]}">${esc(o.text)}</button>`).join('');
+    goal.innerHTML = opts.map((o, j) => `<button class="corner c${pos[j]} ${two ? 'two' : ''}" data-ok="${o.ok ? 1 : 0}" data-c="${pos[j]}"><span class="lbl">${esc(o.text)}</span></button>`).join('');
     const pq = document.getElementById('pq');
-    pq.innerHTML = it.t === 'listen' ? esc(UI.listenGate) : it.t === 'sound' ? esc(UI.soundGate) + ' <b style="color:var(--accent)">' + esc(it.say) + '</b>' : it.t === 'tf' ? esc(it.q) + ' <span class="mono" style="color:var(--accent2)">TRUE / FALSE?</span>' : qHtml(it.q);
+    pq.innerHTML = it.t === 'listen' ? esc(UI.listenShot) : it.t === 'sound' ? esc(UI.soundGate) + ' <b style="color:var(--accent)">' + esc(it.say) + '</b>' : it.t === 'tf' ? esc(it.q) + ' <span class="mono" style="color:var(--accent2)">TRUE / FALSE?</span>' : qHtml(it.q);
     document.getElementById('pspk').onclick = () => speak(it.t === 'listen' || it.t === 'sound' ? it.say : it.q);
     if (it.t === 'listen' || it.t === 'sound') setTimeout(() => speak(it.say), 300);
-    keeper.style.transform = 'translateX(-50%)';
+    keeper.style.transform = 'translateX(-50%)'; shooter.classList.remove('kick');
     document.getElementById('bSuper').disabled = R.supers <= 0 || opts.length <= 2;
     dots(); layout();
     goal.querySelectorAll('.corner').forEach(b => b.onclick = () => shoot(b, it));
@@ -511,9 +511,15 @@ function screenPenalties(){
   function shoot(btn, it){
     if (busy) return; busy = true;
     const ok = btn.dataset.ok === '1', c = +btn.dataset.c;
-    const gb = goal.getBoundingClientRect(), bb = btn.getBoundingClientRect();
+    // the hero kicks, and the ball flies to the exact spot of the chosen answer
+    const gb = goal.getBoundingClientRect(), bb = (btn.querySelector('.lbl') || btn).getBoundingClientRect();
     const tx = bb.left + bb.width / 2, ty = bb.top + bb.height / 2;
-    ball.style.transition = 'all .55s cubic-bezier(.25,.8,.35,1)'; ball.style.left = tx + 'px'; ball.style.top = (ty - 20) + 'px'; ball.style.transform = 'translate(-50%,0) scale(.55) rotate(540deg)';
+    shooter.classList.add('kick');
+    setTimeout(() => {
+      const bs = ball.getBoundingClientRect().height * .55;
+      ball.style.transition = 'all .5s cubic-bezier(.25,.8,.35,1)'; ball.style.left = tx + 'px'; ball.style.top = (ty - bs / 2) + 'px'; ball.style.transform = 'translate(-50%,0) scale(.55) rotate(540deg)';
+    }, 150);
+    setTimeout(() => { const r = document.createElement('span'); r.className = 'ripple'; r.style.left = (tx - gb.left - goal.clientLeft) + 'px'; r.style.top = (ty - gb.top - goal.clientTop) + 'px'; goal.appendChild(r); setTimeout(() => r.remove(), 800); }, 640);
     const side = c % 2 === 0 ? -1 : 1, high = c < 2;
     const diveSide = ok ? -side : side;
     setTimeout(() => { keeper.style.transform = `translateX(calc(-50% + ${diveSide * gb.width * .3}px)) translateY(${high ? -gb.height * .35 : 0}px) rotate(${diveSide * 70}deg)`; }, 120);
@@ -533,7 +539,7 @@ function screenPenalties(){
         setTimeout(() => { document.getElementById('pen').appendChild(mb); document.getElementById('mspk').onclick = () => speak(fullSay(it)); speak(fullSay(it));
           document.getElementById('mgo').onclick = () => { mb.remove(); advance(); }; }, 900);
       } else setTimeout(advance, 1500);
-    }, 560);
+    }, 680);
   }
   function advance(){ k++; if (k < kicks.length) setup(); else { window.onresize = null; document.body.style.overflow = ''; screenResult(); } }
   setup();

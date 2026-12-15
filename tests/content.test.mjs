@@ -73,6 +73,8 @@ for (const g of games) {
     const keeper = js.match(/id="keeper"[^>]*>([^<]*)</);
     assert.ok(keeper, 'penalty goalkeeper element exists');
     assert.ok(!/vemoji|heroEmoji/.test(keeper[1]), 'no villain or hero picture behind the goal (requested)');
-    assert.ok(!/id="shooter"/.test(js), 'no hero figure on the penalty screen (requested)');
+    const shooter = js.match(/id="shooter"[^>]*>([^<]*)</);
+    assert.ok(shooter && /heroEmoji/.test(shooter[1]), 'the player\'s own hero takes the penalty (requested)');
+    assert.ok(/class="lbl"/.test(js), 'answers are targets on one net, not four boxes (requested)');
   });
 }
