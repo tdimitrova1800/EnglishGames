@@ -48,6 +48,16 @@ for (const g of games) {
     }
   });
 
+  test(`${g}: translations line up with the questions`, () => {
+    for (const L of content.levels) L.items.forEach((it, k) => {
+      const where = `${L.id}-${k + 1}`;
+      if (it.opts_tr) assert.equal(it.opts_tr.length, it.opts.length, `${where}: one translation per option`);
+      if (it.pairs_tr) assert.equal(it.pairs_tr.length, it.pairs.length, `${where}: one translation per pair`);
+      if (it.q_tr && it.q.includes('___')) assert.ok(it.q_tr.includes('___'), `${where}: translation keeps the gap`);
+      if (it.t === 'order') assert.ok(!it.q_tr || !it.q_tr.includes(it.s), `${where}: translation must not give away the answer`);
+    });
+  });
+
   test(`${g}: every level has questions the flight and penalties can use`, () => {
     content.levels.forEach(L => assert.ok(L.items.some(it => ['mc', 'tf', 'listen', 'sound'].includes(it.t)), `${L.id}: no flight questions`));
   });
@@ -75,6 +85,6 @@ for (const g of games) {
     assert.ok(!/vemoji|heroEmoji/.test(keeper[1]), 'no villain or hero picture behind the goal (requested)');
     const shooter = js.match(/id="shooter"[^>]*>([^<]*)</);
     assert.ok(shooter && /heroEmoji/.test(shooter[1]), 'the player\'s own hero takes the penalty (requested)');
-    assert.ok(/class="lbl"/.test(js), 'answers are targets on one net, not four boxes (requested)');
+    assert.ok(/class="popt/.test(js), 'penalty answers are buttons under the goal (requested)');
   });
 }
