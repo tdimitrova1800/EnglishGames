@@ -4,7 +4,7 @@
 // - Automated tests set window.EG_DB = 'demo' and run with no database at all.
 // These keys are public by design: the database rules decide what each user may do.
 
-export const LIVE_HOSTS = ['englishgames.pages.dev'];
+export const LIVE_HOSTS = ['englishgames-5ua.pages.dev'];
 
 const DATABASES = {
   live: { name: 'live', url: 'https://vuifewjjvpkkatedplwp.supabase.co', key: 'sb_publishable_9D1obzqYnVDKeM_1cW8pzA_mBTR8Ind' },

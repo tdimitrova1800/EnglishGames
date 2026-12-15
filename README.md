@@ -12,7 +12,7 @@
 
 - **Фронтенд:** обикновени HTML/JS файлове, публикувани от Cloudflare Pages.
 - **База:** Supabase (PostgreSQL) във Франкфурт. Две отделни бази:
-  - `englishgames-live` – истинската, само за адреса `englishgames.pages.dev`;
+  - `englishgames-live` – истинската, само за адреса `englishgames-5ua.pages.dev`;
   - `englishgames-test` – за всички прегледи на Pull Request и за проби.
   Коя се ползва решава `shared/config.js` според адреса на страницата.
 - **Акаунти:** създава ги само учителят от учителския панел. Ученикът влиза с ник + таен код (напр. `tiger-1234`). Свободна регистрация няма.
