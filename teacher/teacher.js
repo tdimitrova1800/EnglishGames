@@ -67,7 +67,7 @@ async function screenMain() {
       ${missed ? `<ol>${missed}</ol>` : '<p class="muted">Още няма грешки.</p>'}
     </div>`; }).join('');
   $app.innerHTML = `
-    <div class="spread"><h1>🎓 ${esc(game.name)}</h1><div class="row">${badge()}<button class="ghost small" id="bOut">Изход</button></div></div>
+    <div class="spread"><h1>🎓 ${esc(game.name)}</h1><div class="row">${badge()}<button class="ghost small" id="bPw">🔑 Смени паролата</button><button class="ghost small" id="bOut">Изход</button></div></div>
     ${created}
     <div class="card"><h2>➕ Нов ученик</h2>
       <div class="row"><input id="nick" maxlength="20" placeholder="Ник, напр. Niki (без истинско име)" style="flex:1;min-width:200px"><button id="bAdd">Създай</button></div>
@@ -78,6 +78,7 @@ async function screenMain() {
     ${rows || '<p class="muted">Още няма ученици.</p>'}
     <p class="mono muted" style="text-align:center;margin-top:30px">v${APP_VERSION}</p>`;
   document.getElementById('bOut').onclick = async () => { await DB.signOut(); lastCreated = null; screenLogin(); };
+  document.getElementById('bPw').onclick = screenPassword;
   const add = async () => {
     const err = document.getElementById('addErr'), b = document.getElementById('bAdd'), nick = document.getElementById('nick').value.trim();
     if (nick.length < 2) { err.textContent = 'Никът трябва да е поне 2 знака.'; return; }
@@ -104,6 +105,34 @@ async function screenMain() {
     const msg = `Здравей! Ето твоя вход за играта ${game.name}:\n${url}\nНик: ${lastCreated.nick}\nКод: ${lastCreated.code}\nПази кода само за себе си.`;
     try { await navigator.clipboard.writeText(msg); document.getElementById('copied').textContent = 'Копирано ✓'; }
     catch (e) { document.getElementById('copied').textContent = 'Копирай ръчно от горе.'; }
+  };
+}
+
+function screenPassword() {
+  $app.innerHTML = `
+    <div class="card" style="max-width:440px;margin:40px auto">
+      <h1>🔑 Смяна на паролата</h1>
+      <label for="pwOld">Сегашна парола</label><input id="pwOld" type="password" autocomplete="current-password">
+      <label for="pwNew">Нова парола (поне 12 знака)</label><input id="pwNew" type="password" autocomplete="new-password">
+      <label for="pwNew2">Повтори новата парола</label><input id="pwNew2" type="password" autocomplete="new-password">
+      <div class="err" id="pwErr" role="alert"></div>
+      <div class="row"><button class="ghost" id="pwBack">Назад</button><button id="pwSave" style="flex:1">Запази</button></div>
+      <p class="muted" style="font-size:14px">Избери парола, която не ползваш никъде другаде. Никой друг не трябва да я знае.</p>
+    </div>`;
+  document.getElementById('pwBack').onclick = screenMain;
+  document.getElementById('pwSave').onclick = async () => {
+    const o = document.getElementById('pwOld').value, n = document.getElementById('pwNew').value, n2 = document.getElementById('pwNew2').value;
+    const err = document.getElementById('pwErr'), b = document.getElementById('pwSave');
+    if (n.length < 12) { err.textContent = 'Новата парола трябва да е поне 12 знака.'; return; }
+    if (n !== n2) { err.textContent = 'Двете нови пароли не съвпадат.'; return; }
+    if (n === o) { err.textContent = 'Новата парола трябва да е различна от сегашната.'; return; }
+    err.textContent = '…'; b.disabled = true;
+    try {
+      await DB.changePassword(o, n);
+      $app.innerHTML = `<div class="card" style="max-width:440px;margin:40px auto"><h1 class="ok" id="pwDone">✅ Паролата е сменена</h1>
+        <p>От следващия вход ползвай новата парола.</p><button id="pwOk">Към учениците</button></div>`;
+      document.getElementById('pwOk').onclick = screenMain;
+    } catch (e) { err.textContent = e.kind === 'login' ? 'Сегашната парола е грешна.' : 'Не успях: ' + e.message; b.disabled = false; }
   };
 }
 
