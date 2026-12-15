@@ -1,0 +1,15 @@
+{
+  "name": "englishgames",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "serve": "node scripts/serve.mjs",
+    "test": "npm run test:content && npm run test:e2e",
+    "test:content": "node --test tests/content.test.mjs",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

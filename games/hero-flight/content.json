@@ -1,0 +1,1474 @@
+{
+ "levels": [
+  {
+   "id": "L1",
+   "topic": "Jobs & Qualities",
+   "unit": "3.0",
+   "intro": "Професии и качества. brave = смел, patient = търпелив, fit = в добра физическа форма, careful = внимателен, funny = забавен. Изразът I'd like to work as... = Бих искал да работя като...",
+   "items": [
+    {
+     "t": "match",
+     "q": "Свържи професията с качеството, което ѝ трябва.",
+     "pairs": [
+      [
+       "circus acrobat",
+       "brave"
+      ],
+      [
+       "dog trainer",
+       "patient"
+      ],
+      [
+       "stuntman",
+       "fit"
+      ],
+      [
+       "snake milker",
+       "careful"
+      ],
+      [
+       "cruise ship entertainer",
+       "funny"
+      ]
+     ],
+     "ex": "Акробатите са смели (brave), треньорите на кучета – търпеливи (patient), каскадьорите – в добра форма (fit), доячите на змии – внимателни (careful), аниматорите на круизни кораби – забавни (funny)."
+    },
+    {
+     "t": "mc",
+     "q": "Circus acrobats need to be brave because they perform dangerous acts ___.",
+     "opts": [
+      "high up",
+      "under water",
+      "in the kitchen",
+      "at night"
+     ],
+     "a": 0,
+     "ex": "Акробатите изпълняват опасни номера високо горе (high up), затова трябва да са смели."
+    },
+    {
+     "t": "mc",
+     "q": "A snake milker needs to be careful because they work with ___ snakes.",
+     "opts": [
+      "poisonous",
+      "funny",
+      "patient",
+      "professional"
+     ],
+     "a": 0,
+     "ex": "poisonous = отровен. Доячът на змии работи с отровни змии."
+    },
+    {
+     "t": "mc",
+     "q": "Stuntmen need to be ___ because they do risky stunts.",
+     "opts": [
+      "fit",
+      "funny",
+      "patient",
+      "quiet"
+     ],
+     "a": 0,
+     "ex": "Рисковите каскади изискват добра физическа форма – fit."
+    },
+    {
+     "t": "mc",
+     "q": "Cruise ship entertainers need to be funny because they make people ___.",
+     "opts": [
+      "laugh",
+      "cry",
+      "sleep",
+      "work"
+     ],
+     "a": 0,
+     "ex": "make people laugh = карат хората да се смеят."
+    },
+    {
+     "t": "mc",
+     "q": "A dog trainer needs to be patient because they ___ animals.",
+     "opts": [
+      "train",
+      "milk",
+      "sculpt",
+      "cook"
+     ],
+     "a": 0,
+     "ex": "train animals = обучавам животни. Затова трябва търпение (patient)."
+    },
+    {
+     "t": "mc",
+     "q": "I'd like to work as a dog trainer because I like the idea ___ training animals.",
+     "opts": [
+      "of",
+      "for",
+      "to",
+      "on"
+     ],
+     "a": 0,
+     "ex": "Изразът е like the idea of + -ing: I like the idea of training animals."
+    },
+    {
+     "t": "mc",
+     "q": "I wouldn't like to work as a snake milker because I don't like the idea of ___ with poisonous snakes.",
+     "opts": [
+      "working",
+      "work",
+      "to work",
+      "worked"
+     ],
+     "a": 0,
+     "ex": "След предлог (of) глаголът е с -ing: the idea of working."
+    },
+    {
+     "t": "listen",
+     "say": "stuntman",
+     "opts": [
+      "stuntman",
+      "snake milker",
+      "dog trainer",
+      "circus acrobat"
+     ],
+     "a": 0,
+     "ex": "Чу думата stuntman – каскадьор."
+    },
+    {
+     "t": "order",
+     "s": "I'd like to work as a dog trainer",
+     "q": "Подреди думите: Бих искал да работя като треньор на кучета.",
+     "ex": "I'd like to + глагол: I'd like to work as a dog trainer."
+    }
+   ]
+  },
+  {
+   "id": "L2",
+   "topic": "Careers at Sea + The Lava Man",
+   "unit": "3.1",
+   "intro": "Професии в морето и текстът The Lava Man. marine biologist = морски биолог, captain = капитан, oceanographer = океанограф, underwater photographer = подводен фотограф, marine archaeologist = морски археолог.",
+   "items": [
+    {
+     "t": "match",
+     "q": "Какво прави всеки? Свържи професията с описанието.",
+     "pairs": [
+      [
+       "marine biologist",
+       "studies living things in the sea"
+      ],
+      [
+       "captain",
+       "is in charge of a ship"
+      ],
+      [
+       "oceanographer",
+       "studies the ocean and how it affects the world"
+      ],
+      [
+       "underwater photographer",
+       "takes pictures in the water"
+      ],
+      [
+       "marine archaeologist",
+       "studies ancient objects in the sea"
+      ]
+     ],
+     "ex": "is in charge of = отговаря за; ancient objects = древни предмети; living things = живи организми."
+    },
+    {
+     "t": "listen",
+     "say": "oceanographer",
+     "opts": [
+      "oceanographer",
+      "marine biologist",
+      "captain",
+      "marine archaeologist"
+     ],
+     "a": 0,
+     "ex": "Чу думата oceanographer – океанограф."
+    },
+    {
+     "t": "tf",
+     "q": "Bud never dives deeper than 40 metres.",
+     "a": false,
+     "ex": "Не е вярно – Bud създава скулптури на над 40 метра под водата (over 40 metres underwater)."
+    },
+    {
+     "t": "tf",
+     "q": "Bud works in Hawaii.",
+     "a": true,
+     "ex": "Вярно – той е професионален водолаз в Хавай."
+    },
+    {
+     "t": "tf",
+     "q": "Bud sculpts lava with his bare hands.",
+     "a": false,
+     "ex": "Не – той използва welding gloves (заваръчни ръкавици) и fishing hook (кука)."
+    },
+    {
+     "t": "tf",
+     "q": "Bud's sculptures only last for a short time.",
+     "a": true,
+     "ex": "Вярно – когато лавата изстине, скулптурите му се разрушават (it destroys his sculptures)."
+    },
+    {
+     "t": "tf",
+     "q": "Doug believes what they do is safe.",
+     "a": false,
+     "ex": "Не – и двамата знаят, че работата е опасна (dangerous work), но смятат, че си струва риска."
+    },
+    {
+     "t": "mc",
+     "q": "Bud uses the fishing hook to ___.",
+     "opts": [
+      "open a lava tube",
+      "catch fish",
+      "take photos",
+      "cool the lava"
+     ],
+     "a": 0,
+     "ex": "В текста: He uses the hook to open a lava tube."
+    },
+    {
+     "t": "mc",
+     "q": "How hot is the lava in the text?",
+     "opts": [
+      "1,000°C",
+      "100°C",
+      "40°C",
+      "10,000°C"
+     ],
+     "a": 0,
+     "say": "The lava is one thousand degrees Celsius.",
+     "ex": "Текстът казва: Bud sculpting the 1,000°C lava."
+    },
+    {
+     "t": "mc",
+     "q": "Doug Perrine is an award-winning ___.",
+     "opts": [
+      "underwater photographer",
+      "captain",
+      "marine biologist",
+      "lava sculptor"
+     ],
+     "a": 0,
+     "ex": "award-winning underwater photographer = награждаван подводен фотограф."
+    },
+    {
+     "t": "mc",
+     "q": "Why do Bud and Doug think their jobs are worth the risk?",
+     "opts": [
+      "They love nature and want to share its beauty.",
+      "They earn a lot of money.",
+      "Their jobs are very safe.",
+      "They want to be on TV."
+     ],
+     "a": 0,
+     "say": "They love nature and want to share its beauty.",
+     "ex": "Обичат природата и искат да споделят красотата ѝ с хората."
+    }
+   ]
+  },
+  {
+   "id": "L3",
+   "topic": "Collocations + work vs job",
+   "unit": "3.1",
+   "intro": "Collocations са думи, които обичайно вървят заедно (an amazing sight). job е броимо: a job, two jobs. work е неброимо: hard work, out of work (безработен) – никога a work.",
+   "items": [
+    {
+     "t": "match",
+     "q": "Свържи думите в устойчиви словосъчетания (collocations).",
+     "pairs": [
+      [
+       "amazing",
+       "sight"
+      ],
+      [
+       "diving",
+       "tours"
+      ],
+      [
+       "red-hot",
+       "lava"
+      ],
+      [
+       "ocean",
+       "floor"
+      ],
+      [
+       "fishing",
+       "hook"
+      ],
+      [
+       "professional",
+       "diver"
+      ]
+     ],
+     "ex": "an amazing sight = невероятна гледка; diving tours = водолазни обиколки; red-hot lava = нажежена лава; ocean floor = океанско дъно; fishing hook = въдица/кука; professional diver = професионален водолаз."
+    },
+    {
+     "t": "mc",
+     "q": "He takes people on ___ tours close to Kilauea volcano.",
+     "opts": [
+      "diving",
+      "fishing",
+      "amazing",
+      "ocean"
+     ],
+     "a": 0,
+     "ex": "diving tours = водолазни обиколки."
+    },
+    {
+     "t": "mc",
+     "q": "Lava is constantly erupting from the ocean ___.",
+     "opts": [
+      "floor",
+      "hook",
+      "sight",
+      "tour"
+     ],
+     "a": 0,
+     "ex": "ocean floor = океанското дъно."
+    },
+    {
+     "t": "mc",
+     "q": "It's an amazing ___ – but not as amazing as Bud sculpting the lava!",
+     "opts": [
+      "sight",
+      "floor",
+      "diver",
+      "hook"
+     ],
+     "a": 0,
+     "ex": "an amazing sight = невероятна гледка."
+    },
+    {
+     "t": "mc",
+     "q": "Steve has a ___ at the local animal shelter.",
+     "opts": [
+      "job",
+      "work"
+     ],
+     "a": 0,
+     "ex": "job е броимо (a job – конкретна работа, позиция). Не казваме a work."
+    },
+    {
+     "t": "mc",
+     "q": "Jack doesn't like hard ___.",
+     "opts": [
+      "work",
+      "job"
+     ],
+     "a": 0,
+     "ex": "hard work = тежък труд. work е неброимо, затова е без a."
+    },
+    {
+     "t": "mc",
+     "q": "Max doesn't have a ___. He's out of ___.",
+     "opts": [
+      "job / work",
+      "work / job",
+      "job / job",
+      "work / work"
+     ],
+     "a": 0,
+     "say": "Max doesn't have a job. He's out of work.",
+     "ex": "a job (броимо); out of work = безработен – устойчив израз с work."
+    },
+    {
+     "t": "mc",
+     "q": "Martha is very hard-working – she has a full-time ___.",
+     "opts": [
+      "job",
+      "work"
+     ],
+     "a": 0,
+     "ex": "a full-time job – членът a показва броимо съществително → job."
+    },
+    {
+     "t": "mc",
+     "q": "Both men know it's dangerous ___.",
+     "opts": [
+      "work",
+      "job"
+     ],
+     "a": 0,
+     "ex": "dangerous work – без a, неброимо → work. (Но казваме: a dangerous job.)"
+    },
+    {
+     "t": "order",
+     "s": "Bud is a professional diver in Hawaii",
+     "q": "Подреди думите: Bud е професионален водолаз в Хавай.",
+     "ex": "a professional diver – прилагателното е пред съществителното."
+    }
+   ]
+  },
+  {
+   "id": "L4",
+   "topic": "Defining relative clauses",
+   "unit": "3.1",
+   "intro": "who – за хора; which – за предмети и животни; that – за хора и предмети; whose – за притежание (чийто); where – за място; when – за време. Определителните подчинени изречения са БЕЗ запетаи.",
+   "items": [
+    {
+     "t": "mc",
+     "q": "Hawaii is the place ___ I want to live one day.",
+     "opts": [
+      "where",
+      "who",
+      "whose",
+      "when"
+     ],
+     "a": 0,
+     "ex": "place – място → where."
+    },
+    {
+     "t": "mc",
+     "q": "The man ___ is wearing the blue hat is the captain.",
+     "opts": [
+      "who",
+      "which",
+      "where",
+      "whose"
+     ],
+     "a": 0,
+     "ex": "man – човек → who (може и that)."
+    },
+    {
+     "t": "mc",
+     "q": "This is a photo of the boat ___ my uncle is using to sail around the world.",
+     "opts": [
+      "which",
+      "who",
+      "where",
+      "whose"
+     ],
+     "a": 0,
+     "ex": "boat – предмет → which (може и that)."
+    },
+    {
+     "t": "mc",
+     "q": "Are you the boy ___ father is an underwater photographer?",
+     "opts": [
+      "whose",
+      "who",
+      "which",
+      "where"
+     ],
+     "a": 0,
+     "ex": "Притежание (бащата на момчето) → whose = чийто."
+    },
+    {
+     "t": "mc",
+     "q": "This is the year ___ Kelly is starting work as a marine biologist.",
+     "opts": [
+      "when",
+      "where",
+      "which",
+      "whose"
+     ],
+     "a": 0,
+     "ex": "year – време → when."
+    },
+    {
+     "t": "mc",
+     "q": "Is that the man ___ makes sculptures from red-hot lava?",
+     "opts": [
+      "who",
+      "which",
+      "whose",
+      "where"
+     ],
+     "a": 0,
+     "ex": "man – човек → who."
+    },
+    {
+     "t": "order",
+     "s": "That's the woman who gives lectures on marine archaeology",
+     "q": "Свържи с who: That's the woman. She gives lectures on marine archaeology.",
+     "ex": "who замества She: ...the woman who gives lectures..."
+    },
+    {
+     "t": "order",
+     "s": "This is a special camera which you can use under water",
+     "q": "Свържи с which: This is a special camera. You can use it under water.",
+     "ex": "which замества it, затова it изпада."
+    },
+    {
+     "t": "order",
+     "s": "2020 is the year when I'm starting my marine biology course",
+     "q": "Свържи с when: 2020 is the year. I'm starting my marine biology course.",
+     "ex": "year – време → when."
+    },
+    {
+     "t": "order",
+     "s": "That's the girl whose sister is a professional diver",
+     "q": "Свържи с whose: That's the girl. Her sister is a professional diver.",
+     "ex": "whose замества Her (притежание)."
+    },
+    {
+     "t": "order",
+     "s": "Doug is the man who takes photographs of the sculptures",
+     "q": "Свържи с who: Doug is the man. He takes photographs of the sculptures.",
+     "ex": "who замества He."
+    },
+    {
+     "t": "order",
+     "s": "This is the island where Bud creates most of his sculptures",
+     "q": "Свържи с where: This is the island. Bud creates most of his sculptures here.",
+     "ex": "where замества here (място)."
+    },
+    {
+     "t": "tf",
+     "q": "We put a defining relative clause in commas.",
+     "a": false,
+     "ex": "Не – определителните подчинени изречения са без запетаи, защото информацията в тях е необходима."
+    }
+   ]
+  },
+  {
+   "id": "L5",
+   "topic": "Part-time jobs + would rather / prefer",
+   "unit": "3.2",
+   "intro": "Работа на непълен работен ден. Would you rather ... or ...? = Би ли предпочел ... или ...? I'd rather + глагол (без to). I prefer A to B. I like A rather than B.",
+   "items": [
+    {
+     "t": "match",
+     "q": "Коя работа е идеална за човек, който...?",
+     "pairs": [
+      [
+       "babysitter",
+       "is patient and loves working with children"
+      ],
+      [
+       "pizza delivery boy",
+       "works quickly and has a car or a bike"
+      ],
+      [
+       "dog walker",
+       "is fit and likes animals"
+      ],
+      [
+       "fast food server",
+       "is helpful and likes working under pressure"
+      ],
+      [
+       "supermarket assistant",
+       "likes variety and can work shifts"
+      ],
+      [
+       "car park attendant",
+       "is calm and likes working outside"
+      ]
+     ],
+     "ex": "under pressure = под напрежение; shifts = смени; variety = разнообразие."
+    },
+    {
+     "t": "mc",
+     "q": "Would you rather work as a fast food server ___ a dog walker?",
+     "opts": [
+      "or",
+      "than",
+      "to",
+      "and"
+     ],
+     "a": 0,
+     "ex": "Would you rather ... or ...? – избор между две неща."
+    },
+    {
+     "t": "mc",
+     "q": "I'd rather ___ as a fast food server. I like working under pressure.",
+     "opts": [
+      "work",
+      "to work",
+      "working",
+      "works"
+     ],
+     "a": 0,
+     "ex": "would rather + глагол без to: I'd rather work."
+    },
+    {
+     "t": "mc",
+     "q": "I prefer dog walking ___ babysitting.",
+     "opts": [
+      "to",
+      "than",
+      "or",
+      "from"
+     ],
+     "a": 0,
+     "ex": "prefer A to B – предпочитам А пред Б."
+    },
+    {
+     "t": "mc",
+     "q": "I like working outside ___ working in a shop.",
+     "opts": [
+      "rather than",
+      "or",
+      "to than",
+      "prefer"
+     ],
+     "a": 0,
+     "ex": "I like ... rather than ... – харесвам ... повече от ..."
+    },
+    {
+     "t": "mc",
+     "q": "Which ___ you prefer, babysitter or dog walker?",
+     "opts": [
+      "do",
+      "are",
+      "have",
+      "is"
+     ],
+     "a": 0,
+     "ex": "Въпросът е Which do you prefer...?"
+    },
+    {
+     "t": "mc",
+     "q": "Teen Questions forum: \"Jen's job is full-time.\"",
+     "opts": [
+      "True",
+      "False",
+      "Not stated"
+     ],
+     "a": 0,
+     "say": "Jen's job is full-time.",
+     "ex": "Jen пише: It's a full-time job."
+    },
+    {
+     "t": "mc",
+     "q": "Teen Questions forum: \"Mark has got a lot of pets.\"",
+     "opts": [
+      "Not stated",
+      "True",
+      "False"
+     ],
+     "a": 0,
+     "say": "Mark has got a lot of pets.",
+     "ex": "Mark обича животните и ще разхожда кучета, но не казва дали има домашни любимци → Not stated."
+    },
+    {
+     "t": "mc",
+     "q": "Teen Questions forum: \"Peter wants to work in a shop.\"",
+     "opts": [
+      "True",
+      "False",
+      "Not stated"
+     ],
+     "a": 0,
+     "say": "Peter wants to work in a shop.",
+     "ex": "Peter: I think I'd enjoy working as a sales assistant... I'm going to ask about jobs in some local shops."
+    },
+    {
+     "t": "mc",
+     "q": "The money you get for your work is your ___.",
+     "opts": [
+      "wages",
+      "skills",
+      "success",
+      "shifts"
+     ],
+     "a": 0,
+     "ex": "wages = заплата (надница)."
+    },
+    {
+     "t": "listen",
+     "say": "babysitter",
+     "opts": [
+      "babysitter",
+      "dog walker",
+      "car park attendant",
+      "supermarket assistant"
+     ],
+     "a": 0,
+     "ex": "Чу думата babysitter – детегледач."
+    }
+   ]
+  },
+  {
+   "id": "L6",
+   "topic": "Job interviews: question words",
+   "unit": "3.3",
+   "intro": "Въпросителни думи: Who – хора; How old – възраст; Where – място; What – хора, животни, неща; When – време; Which – когато има избор.",
+   "items": [
+    {
+     "t": "mc",
+     "q": "___'s your full name? – Lucy Stevens.",
+     "opts": [
+      "What",
+      "Who",
+      "Which",
+      "How"
+     ],
+     "a": 0,
+     "ex": "За име питаме: What's your name?"
+    },
+    {
+     "t": "mc",
+     "q": "___ do you do, Lucy? – I'm a student.",
+     "opts": [
+      "What",
+      "How",
+      "Where",
+      "Who"
+     ],
+     "a": 0,
+     "ex": "What do you do? = С какво се занимаваш?"
+    },
+    {
+     "t": "mc",
+     "q": "___ are you? – I'm 16.",
+     "opts": [
+      "How old",
+      "What",
+      "How",
+      "When"
+     ],
+     "a": 0,
+     "ex": "How old – за възраст."
+    },
+    {
+     "t": "mc",
+     "q": "___ do you live? – At 27 North Road.",
+     "opts": [
+      "Where",
+      "When",
+      "Who",
+      "Which"
+     ],
+     "a": 0,
+     "ex": "Where – за място."
+    },
+    {
+     "t": "mc",
+     "q": "___'s your phone number?",
+     "opts": [
+      "What",
+      "Which",
+      "Who",
+      "How"
+     ],
+     "a": 0,
+     "ex": "What's your phone number? – питаме с What."
+    },
+    {
+     "t": "mc",
+     "q": "___ shift would you like to work: the morning one or the afternoon one?",
+     "opts": [
+      "Which",
+      "Who",
+      "Where",
+      "When"
+     ],
+     "a": 0,
+     "ex": "Which – когато избираме между няколко възможности."
+    },
+    {
+     "t": "mc",
+     "q": "___ can you start? – Next Saturday.",
+     "opts": [
+      "When",
+      "Where",
+      "Who",
+      "How old"
+     ],
+     "a": 0,
+     "ex": "When – за време."
+    },
+    {
+     "t": "mc",
+     "q": "Which advert is for an outdoor job?",
+     "opts": [
+      "Norvok House – Gardener",
+      "Harry's Store – Sales Assistant",
+      "Smith's Store – Cashier"
+     ],
+     "a": 0,
+     "say": "Norvok House is looking for a gardener. It's an outdoor job.",
+     "ex": "Gardener (градинар) работи навън – outdoor."
+    },
+    {
+     "t": "mc",
+     "q": "Which advert asks applicants to send an email?",
+     "opts": [
+      "Smith's Store",
+      "Harry's Store",
+      "Norvok House"
+     ],
+     "a": 0,
+     "say": "Smith's Store asks applicants to send an email.",
+     "ex": "Smith's Store: send your CV to jobs@smiths.co.uk"
+    },
+    {
+     "t": "mc",
+     "q": "Which advert asks applicants to work on weekdays?",
+     "opts": [
+      "Harry's Store",
+      "Smith's Store",
+      "Norvok House"
+     ],
+     "a": 0,
+     "say": "Harry's Store asks applicants to work on weekdays.",
+     "ex": "Harry's Store: Mon–Wed 4–6. Smith's е само weekends, а Norvok House – Saturday mornings."
+    },
+    {
+     "t": "mc",
+     "q": "Interviewer's notes – Lucy's preferred shift:",
+     "opts": [
+      "afternoon",
+      "morning",
+      "night",
+      "weekend"
+     ],
+     "a": 0,
+     "say": "Lucy prefers the afternoon shift.",
+     "ex": "Lucy казва: I prefer the afternoon one."
+    },
+    {
+     "t": "tf",
+     "q": "For wh- questions, we use falling intonation.",
+     "a": true,
+     "ex": "Да – при въпроси с What, When, Where... гласът пада в края: When can you start? ↘"
+    },
+    {
+     "t": "order",
+     "s": "When can you start",
+     "q": "Подреди въпроса: Кога можеш да започнеш?",
+     "ex": "Въпросителна дума + can + подлог + глагол."
+    }
+   ]
+  },
+  {
+   "id": "L7",
+   "topic": "Approval / Disapproval + /eɪ/ and /æ/",
+   "unit": "3.3",
+   "intro": "Одобрение: I'm in favour of..., Personally, I think it's worth..., It's a very good idea, I approve of... Неодобрение: I'm totally against..., I disapprove of..., I don't think it's a good idea, Well, I don't think so. Звуци: /eɪ/ като в name, /æ/ като в thanks.",
+   "items": [
+    {
+     "t": "mc",
+     "q": "\"I'm in favour of teens having part-time jobs.\" – This is…",
+     "opts": [
+      "approval",
+      "disapproval"
+     ],
+     "a": 0,
+     "say": "I'm in favour of teens having part-time jobs.",
+     "ex": "I'm in favour of = подкрепям, одобрявам."
+    },
+    {
+     "t": "mc",
+     "q": "\"I'm totally against teens working at night.\" – This is…",
+     "opts": [
+      "disapproval",
+      "approval"
+     ],
+     "a": 0,
+     "say": "I'm totally against teens working at night.",
+     "ex": "I'm totally against = категорично съм против."
+    },
+    {
+     "t": "mc",
+     "q": "\"Personally, I think it's worth it.\" – This is…",
+     "opts": [
+      "approval",
+      "disapproval"
+     ],
+     "a": 0,
+     "say": "Personally, I think it's worth it.",
+     "ex": "it's worth it = струва си → одобрение."
+    },
+    {
+     "t": "mc",
+     "q": "\"I disapprove of low wages for teens.\" – This is…",
+     "opts": [
+      "disapproval",
+      "approval"
+     ],
+     "a": 0,
+     "say": "I disapprove of low wages for teens.",
+     "ex": "disapprove of = не одобрявам."
+    },
+    {
+     "t": "mc",
+     "q": "\"Well, I don't think so.\" – This is…",
+     "opts": [
+      "disapproval",
+      "approval"
+     ],
+     "a": 0,
+     "say": "Well, I don't think so.",
+     "ex": "I don't think so = не мисля така → неодобрение."
+    },
+    {
+     "t": "mc",
+     "q": "I'm in favour ___ teens having part-time jobs.",
+     "opts": [
+      "of",
+      "for",
+      "to",
+      "with"
+     ],
+     "a": 0,
+     "ex": "in favour of – винаги с of."
+    },
+    {
+     "t": "mc",
+     "q": "I'm totally ___ teens working at night.",
+     "opts": [
+      "against",
+      "of",
+      "to",
+      "on"
+     ],
+     "a": 0,
+     "ex": "I'm totally against... = категорично съм против..."
+    },
+    {
+     "t": "sound",
+     "say": "age",
+     "opts": [
+      "/eɪ/ – as in name",
+      "/æ/ – as in thanks"
+     ],
+     "a": 0,
+     "ex": "age се произнася с /eɪ/ – като name."
+    },
+    {
+     "t": "sound",
+     "say": "cash",
+     "opts": [
+      "/æ/ – as in thanks",
+      "/eɪ/ – as in name"
+     ],
+     "a": 0,
+     "ex": "cash се произнася с /æ/ – като thanks."
+    },
+    {
+     "t": "sound",
+     "say": "wages",
+     "opts": [
+      "/eɪ/ – as in name",
+      "/æ/ – as in thanks"
+     ],
+     "a": 0,
+     "ex": "wages – /ˈweɪdʒɪz/ – звук /eɪ/."
+    },
+    {
+     "t": "sound",
+     "say": "captain",
+     "opts": [
+      "/æ/ – as in thanks",
+      "/eɪ/ – as in name"
+     ],
+     "a": 0,
+     "ex": "captain – /ˈkæptɪn/ – звук /æ/."
+    },
+    {
+     "t": "sound",
+     "say": "same",
+     "opts": [
+      "/eɪ/ – as in name",
+      "/æ/ – as in thanks"
+     ],
+     "a": 0,
+     "ex": "same – /seɪm/ – звук /eɪ/."
+    },
+    {
+     "t": "order",
+     "s": "I think it's a good idea too",
+     "q": "Подреди: И аз мисля, че е добра идея.",
+     "ex": "too в края на изречението = също."
+    }
+   ]
+  },
+  {
+   "id": "L8",
+   "topic": "Careers: who does what?",
+   "unit": "3.4",
+   "intro": "Професии: vet, newsreader, tutor, firefighter, police officer, plumber, surgeon, chef, receptionist, lawyer, hairdresser, electrician. Описваме работата с works (indoors / outdoors / shifts / long hours / under pressure / with a team), wears (a uniform) и earns (a high / average / low salary).",
+   "items": [
+    {
+     "t": "match",
+     "q": "Какво прави всеки на работа? (част 1)",
+     "pairs": [
+      [
+       "vet",
+       "looks after sick animals"
+      ],
+      [
+       "newsreader",
+       "reads the news on TV or the radio"
+      ],
+      [
+       "tutor",
+       "gives private lessons"
+      ],
+      [
+       "firefighter",
+       "puts out fires"
+      ],
+      [
+       "police officer",
+       "makes sure people obey the law"
+      ],
+      [
+       "plumber",
+       "fixes broken water pipes"
+      ]
+     ],
+     "ex": "puts out fires = гаси пожари; obey the law = спазват закона; water pipes = водопроводни тръби."
+    },
+    {
+     "t": "match",
+     "q": "Какво прави всеки на работа? (част 2)",
+     "pairs": [
+      [
+       "surgeon",
+       "performs operations"
+      ],
+      [
+       "chef",
+       "cooks delicious food"
+      ],
+      [
+       "receptionist",
+       "receives calls and welcomes visitors"
+      ],
+      [
+       "lawyer",
+       "advises people on the law"
+      ],
+      [
+       "hairdresser",
+       "cuts and styles people's hair"
+      ],
+      [
+       "electrician",
+       "fixes electrical problems"
+      ]
+     ],
+     "ex": "performs operations = прави операции; advises = съветва; styles hair = прави прически."
+    },
+    {
+     "t": "listen",
+     "say": "electrician",
+     "opts": [
+      "electrician",
+      "plumber",
+      "surgeon",
+      "receptionist"
+     ],
+     "a": 0,
+     "ex": "Чу думата electrician – електротехник."
+    },
+    {
+     "t": "listen",
+     "say": "hairdresser",
+     "opts": [
+      "hairdresser",
+      "newsreader",
+      "firefighter",
+      "lawyer"
+     ],
+     "a": 0,
+     "ex": "Чу думата hairdresser – фризьор."
+    },
+    {
+     "t": "mc",
+     "q": "Vets work indoors. They usually work long ___.",
+     "opts": [
+      "hours",
+      "salary",
+      "uniform",
+      "clothing"
+     ],
+     "a": 0,
+     "ex": "work long hours = работят до късно, много часове."
+    },
+    {
+     "t": "mc",
+     "q": "Vets usually wear special ___.",
+     "opts": [
+      "clothing",
+      "salary",
+      "hours",
+      "team"
+     ],
+     "a": 0,
+     "ex": "special clothing = специално облекло."
+    },
+    {
+     "t": "mc",
+     "q": "Vets usually earn a high ___.",
+     "opts": [
+      "salary",
+      "uniform",
+      "clothing",
+      "shift"
+     ],
+     "a": 0,
+     "ex": "earn a high salary = изкарват висока заплата."
+    },
+    {
+     "t": "mc",
+     "q": "Firefighters work ___ a team.",
+     "opts": [
+      "with",
+      "at",
+      "of",
+      "under"
+     ],
+     "a": 0,
+     "ex": "work with a team = работят в екип."
+    },
+    {
+     "t": "mc",
+     "q": "Chefs often work ___ pressure.",
+     "opts": [
+      "under",
+      "on",
+      "at",
+      "of"
+     ],
+     "a": 0,
+     "ex": "work under pressure = работят под напрежение."
+    },
+    {
+     "t": "mc",
+     "q": "A police officer wears a ___.",
+     "opts": [
+      "uniform",
+      "salary",
+      "shift",
+      "pressure"
+     ],
+     "a": 0,
+     "ex": "uniform = униформа."
+    },
+    {
+     "t": "mc",
+     "q": "Who fixes broken water pipes?",
+     "opts": [
+      "a plumber",
+      "an electrician",
+      "a surgeon",
+      "a tutor"
+     ],
+     "a": 0,
+     "say": "A plumber fixes broken water pipes.",
+     "ex": "plumber = водопроводчик."
+    },
+    {
+     "t": "mc",
+     "q": "Who gives private lessons?",
+     "opts": [
+      "a tutor",
+      "a lawyer",
+      "a chef",
+      "a receptionist"
+     ],
+     "a": 0,
+     "say": "A tutor gives private lessons.",
+     "ex": "tutor = частен учител."
+    }
+   ]
+  },
+  {
+   "id": "L9",
+   "topic": "Future forms",
+   "unit": "3.2 + 3.4",
+   "intro": "will – решение в момента и предвиждане (I think / I hope / I'm sure). be going to – планове и намерения; предвиждане по това, което виждаме. Present Continuous – уговорки за близкото бъдеще. Present Simple – разписания и програми.",
+   "items": [
+    {
+     "t": "mc",
+     "q": "Look – it's got 7%. My smartphone ___ out of battery.",
+     "opts": [
+      "is going to run",
+      "runs",
+      "run",
+      "will running"
+     ],
+     "a": 0,
+     "ex": "Виждаме доказателство (7%) → be going to."
+    },
+    {
+     "t": "mc",
+     "q": "You can use my charger. ___ it now.",
+     "opts": [
+      "I'll find",
+      "I find",
+      "I'm finding",
+      "I going to find"
+     ],
+     "a": 0,
+     "ex": "Решение в момента на говорене → will."
+    },
+    {
+     "t": "mc",
+     "q": "I want to hear the talk by Ben Pasternak and it ___ at 3:30.",
+     "opts": [
+      "starts",
+      "will starting",
+      "is start",
+      "starting"
+     ],
+     "a": 0,
+     "ex": "Програма/разписание → Present Simple."
+    },
+    {
+     "t": "mc",
+     "q": "Ray's got an idea for a new app. ___ him at 4 pm to talk about it.",
+     "opts": [
+      "I'm meeting",
+      "I meet",
+      "I will meeting",
+      "I meets"
+     ],
+     "a": 0,
+     "ex": "Уговорена среща (fixed arrangement) → Present Continuous."
+    },
+    {
+     "t": "mc",
+     "q": "Cool. I'm sure he ___ a lot of money from his apps one day.",
+     "opts": [
+      "will earn",
+      "is earning",
+      "earns",
+      "earning"
+     ],
+     "a": 0,
+     "ex": "Предвиждане след I'm sure → will."
+    },
+    {
+     "t": "mc",
+     "q": "I love this game! I hope they ___ a sequel.",
+     "opts": [
+      "will make",
+      "makes",
+      "making",
+      "are make"
+     ],
+     "a": 0,
+     "ex": "След I hope → will."
+    },
+    {
+     "t": "mc",
+     "q": "They ___ one soon. There's an article about it.",
+     "opts": [
+      "are releasing",
+      "releases",
+      "release to",
+      "will releasing"
+     ],
+     "a": 0,
+     "ex": "Вече е решено и планирано (има статия) → Present Continuous."
+    },
+    {
+     "t": "mc",
+     "q": "___ for a summer job at the supermarket?",
+     "opts": [
+      "Are you going to apply",
+      "Do you going to apply",
+      "Will you applying",
+      "Are you apply"
+     ],
+     "a": 0,
+     "ex": "Питаме за план/намерение → be going to."
+    },
+    {
+     "t": "mc",
+     "q": "Yes, but I hope they ___ me to work full-time.",
+     "opts": [
+      "won't ask",
+      "not will ask",
+      "won't asking",
+      "don't asking"
+     ],
+     "a": 0,
+     "ex": "След I hope → will / won't + глагол."
+    },
+    {
+     "t": "mc",
+     "q": "Look out! ___ fall down!",
+     "opts": [
+      "You're going to",
+      "You will to",
+      "You going",
+      "You falls"
+     ],
+     "a": 0,
+     "ex": "Виждаме опасността в момента → be going to."
+    },
+    {
+     "t": "mc",
+     "q": "The train ___ at 8.30.",
+     "opts": [
+      "leaves",
+      "is leave",
+      "will leaving",
+      "leaving"
+     ],
+     "a": 0,
+     "ex": "Разписание → Present Simple."
+    },
+    {
+     "t": "mc",
+     "q": "It's late. We ___ go out.",
+     "opts": [
+      "won't",
+      "not will",
+      "don't going",
+      "aren't go"
+     ],
+     "a": 0,
+     "ex": "Решение в момента → won't (will not)."
+    },
+    {
+     "t": "mc",
+     "q": "Ben and Ray ___ on holiday next summer. They're going to help their uncle at his car wash.",
+     "opts": [
+      "aren't going to go",
+      "won't to go",
+      "don't going",
+      "not going go"
+     ],
+     "a": 0,
+     "ex": "План/намерение → be going to; отрицание: aren't going to go."
+    }
+   ]
+  },
+  {
+   "id": "L10",
+   "topic": "BOSS: Teen Success + mixed review",
+   "unit": "3.4",
+   "boss": true,
+   "intro": "Финал! Текстът Teen Success за Ben Pasternak + смесени въпроси от всички нива.",
+   "items": [
+    {
+     "t": "mc",
+     "q": "Have you got a smartphone? Do you download many apps? (1) ___ For Ben Pasternak, they're how he earns his living.",
+     "opts": [
+      "For most of us, they're a way to pass time.",
+      "Well, Ben designs smartphone apps.",
+      "Ben knows – because he's a teenager himself.",
+      "Is Ben going to take a break?",
+      "For Ben, it's a dream come true."
+     ],
+     "a": 0,
+     "ex": "Контраст: за повечето от нас приложенията са забавление (pass time), а за Ben – прехрана (earns his living)."
+    },
+    {
+     "t": "mc",
+     "q": "He rents an apartment, owns designer clothes and a hoverboard – and he's still a teenager! How? (2) ___",
+     "opts": [
+      "Well, Ben designs smartphone apps.",
+      "For most of us, they're a way to pass time.",
+      "Ben knows – because he's a teenager himself.",
+      "Is Ben going to take a break?",
+      "For Ben, it's a dream come true."
+     ],
+     "a": 0,
+     "ex": "Отговор на въпроса How? – той проектира приложения."
+    },
+    {
+     "t": "mc",
+     "q": "He thinks the biggest problem with apps is that adults design them and they don't know what teens want. (3) ___",
+     "opts": [
+      "Ben knows – because he's a teenager himself.",
+      "Well, Ben designs smartphone apps.",
+      "For most of us, they're a way to pass time.",
+      "Is Ben going to take a break?",
+      "For Ben, it's a dream come true."
+     ],
+     "a": 0,
+     "ex": "Възрастните не знаят какво искат тийнейджърите, но Ben знае – защото самият той е тийнейджър."
+    },
+    {
+     "t": "mc",
+     "q": "So what's next? (4) ___ No way! He's working on something \"extremely exciting\".",
+     "opts": [
+      "Is Ben going to take a break?",
+      "For Ben, it's a dream come true.",
+      "Ben knows – because he's a teenager himself.",
+      "Well, Ben designs smartphone apps.",
+      "For most of us, they're a way to pass time."
+     ],
+     "a": 0,
+     "ex": "No way! е отговор на въпрос → Is Ben going to take a break? Изречението „For Ben, it's a dream come true“ е излишното."
+    },
+    {
+     "t": "mc",
+     "q": "Where is Ben from?",
+     "opts": [
+      "Sydney, Australia",
+      "New York",
+      "London",
+      "Los Angeles"
+     ],
+     "a": 0,
+     "say": "Ben is from Sydney, Australia.",
+     "ex": "Ben is from Sydney, Australia, but he lives in New York."
+    },
+    {
+     "t": "mc",
+     "q": "Where does Ben live now?",
+     "opts": [
+      "New York",
+      "Sydney",
+      "Hawaii",
+      "London"
+     ],
+     "a": 0,
+     "say": "Ben lives in New York.",
+     "ex": "He lives in New York."
+    },
+    {
+     "t": "mc",
+     "q": "Why do big companies queue up?",
+     "opts": [
+      "To buy his apps.",
+      "To give him a job.",
+      "To see his hoverboard.",
+      "To interview him."
+     ],
+     "a": 0,
+     "say": "Big companies queue up to buy his apps.",
+     "ex": "They're so popular that big companies queue up to buy them."
+    },
+    {
+     "t": "mc",
+     "q": "What do some people think about Ben?",
+     "opts": [
+      "He's too young to be a businessman.",
+      "He's too old for apps.",
+      "He's a bad designer.",
+      "He doesn't work hard."
+     ],
+     "a": 0,
+     "say": "Some people think Ben is too young to be a businessman.",
+     "ex": "Some people think Ben is too young to be a businessman."
+    },
+    {
+     "t": "mc",
+     "q": "\"queue up\" means…",
+     "opts": [
+      "stand in a line and wait",
+      "run away",
+      "design an app",
+      "take a break"
+     ],
+     "a": 0,
+     "say": "Queue up means stand in a line and wait.",
+     "ex": "queue up = нареждам се на опашка."
+    },
+    {
+     "t": "mc",
+     "q": "Ben thinks his ___ is the secret to his success.",
+     "opts": [
+      "age",
+      "hoverboard",
+      "apartment",
+      "phone"
+     ],
+     "a": 0,
+     "say": "Ben thinks his age is the secret to his success.",
+     "ex": "He believes his age is the secret to his success – тайната му е възрастта."
+    }
+   ]
+  }
+ ]
+}

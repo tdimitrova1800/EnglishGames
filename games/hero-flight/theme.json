@@ -1,0 +1,154 @@
+{
+ "gameId": "heroflight",
+ "title": "HERO FLIGHT",
+ "subtitle": "Unit 3 · My future job",
+ "story": "Злодеите от Glitch HQ откраднаха професиите на града! Лети над десет квартала, прелитай през вратите с верните отговори и събирай монети. В края на всеки квартал те чака злодей на вратата – победи го на дузпи!",
+ "levels": [
+  {
+   "name": "Hero Academy",
+   "icon": "🏫",
+   "villain": "Dr. Overtime",
+   "vemoji": "🦹‍♂️"
+  },
+  {
+   "name": "Harbour Docks",
+   "icon": "⚓",
+   "villain": "Kraken King",
+   "vemoji": "🐙"
+  },
+  {
+   "name": "Coral Bay",
+   "icon": "🐠",
+   "villain": "Shark Fin",
+   "vemoji": "🦈"
+  },
+  {
+   "name": "Web Tower",
+   "icon": "🕸️",
+   "villain": "Clause Spider",
+   "vemoji": "🕷️"
+  },
+  {
+   "name": "Food Street",
+   "icon": "🍕",
+   "villain": "Pizza Phantom",
+   "vemoji": "👻"
+  },
+  {
+   "name": "Job Centre",
+   "icon": "🤝",
+   "villain": "Question Mask",
+   "vemoji": "🎭"
+  },
+  {
+   "name": "Stadium",
+   "icon": "🏟️",
+   "villain": "Noise Ogre",
+   "vemoji": "👹"
+  },
+  {
+   "name": "Downtown",
+   "icon": "🏙️",
+   "villain": "Job Bot",
+   "vemoji": "🤖"
+  },
+  {
+   "name": "Future Labs",
+   "icon": "🔮",
+   "villain": "Fog Wizard",
+   "vemoji": "🧙"
+  },
+  {
+   "name": "Glitch HQ",
+   "icon": "👾",
+   "villain": "Mr. Glitch",
+   "vemoji": "👾"
+  }
+ ],
+ "ranks": [
+  "Rookie",
+  "Sidekick",
+  "Hero",
+  "Super Hero",
+  "Legend",
+  "Captain of the City"
+ ],
+ "shop": [
+  {
+   "id": "trail_fire",
+   "kind": "trail",
+   "name": "Fire trail",
+   "icon": "🔥",
+   "price": 60,
+   "color": "#ff7a2f"
+  },
+  {
+   "id": "trail_bolt",
+   "kind": "trail",
+   "name": "Lightning trail",
+   "icon": "⚡",
+   "price": 80,
+   "color": "#ffe14d"
+  },
+  {
+   "id": "trail_toxic",
+   "kind": "trail",
+   "name": "Toxic trail",
+   "icon": "🟢",
+   "price": 80,
+   "color": "#5bff7a"
+  },
+  {
+   "id": "trail_rainbow",
+   "kind": "trail",
+   "name": "Rainbow trail",
+   "icon": "🌈",
+   "price": 150,
+   "color": "rainbow"
+  },
+  {
+   "id": "hero_ninja",
+   "kind": "hero",
+   "name": "Ninja hero",
+   "icon": "🥷",
+   "price": 120
+  },
+  {
+   "id": "hero_robot",
+   "kind": "hero",
+   "name": "Robot hero",
+   "icon": "🦾",
+   "price": 120
+  },
+  {
+   "id": "hero_mage",
+   "kind": "hero",
+   "name": "Mage hero",
+   "icon": "🧙‍♂️",
+   "price": 120
+  },
+  {
+   "id": "ball_gold",
+   "kind": "ball",
+   "name": "Golden ball",
+   "icon": "🟡",
+   "price": 100
+  },
+  {
+   "id": "ball_fire",
+   "kind": "ball",
+   "name": "Fire ball",
+   "icon": "☄️",
+   "price": 180
+  }
+ ],
+ "good": [
+  "Nice!",
+  "Boom!",
+  "Hero move!",
+  "Smashed it!",
+  "Top bins!",
+  "Unstoppable!",
+  "Legend!"
+ ]
+}
