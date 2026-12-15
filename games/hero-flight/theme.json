@@ -150,5 +150,25 @@
   "Top bins!",
   "Unstoppable!",
   "Legend!"
+ ],
+ "seasons": [
+  {
+   "id": "xmas",
+   "from": "12-01",
+   "to": "01-06",
+   "titleIcon": "🎄",
+   "greeting": "Merry Christmas, hero! Весела Коледа!",
+   "currency": "🎁",
+   "collect": "🎁",
+   "good": [
+    "Ho ho ho!",
+    "Jingle!",
+    "Snow way!",
+    "Merry move!",
+    "Gift for you!",
+    "Sleigh it!",
+    "Legend!"
+   ]
+  }
  ]
 }

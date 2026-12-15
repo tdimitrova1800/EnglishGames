@@ -150,3 +150,38 @@ tr.me td{color:var(--accent);font-weight:600}
 /* Kenney sprites in the HUD */
 .ico{width:1.15em;height:1.15em;vertical-align:-.2em;object-fit:contain}
 .hearts .ico.heart{width:24px;height:24px;margin-left:2px}
+/* ---------- season: Christmas (body.season-xmas) ---------- */
+.season-xmas{--xgreen:#2ee59d;--xred:#ff4d5e;--snow:#eaf6ff}
+body.season-xmas{background:radial-gradient(ellipse at top,#173a6b 0%,#0a1430 55%,#070b1a 100%)}
+.season-xmas .greet{font-family:'Oswald',sans-serif;font-size:22px;color:var(--xred);margin-top:6px;letter-spacing:.04em}
+/* garland of lights across the top of the screen */
+.garland{position:fixed;left:0;right:0;top:0;height:26px;z-index:50;pointer-events:none;
+  background:
+    radial-gradient(circle at 50% 70%,#ff4d5e 0 5px,transparent 6px) 0 0/72px 26px,
+    radial-gradient(circle at 50% 70%,#2ee59d 0 5px,transparent 6px) 18px 0/72px 26px,
+    radial-gradient(circle at 50% 70%,#ffcf3a 0 5px,transparent 6px) 36px 0/72px 26px,
+    radial-gradient(circle at 50% 70%,#3ad1ff 0 5px,transparent 6px) 54px 0/72px 26px,
+    radial-gradient(ellipse 50% 100% at 50% 0,transparent 0 10px,rgba(30,60,40,.9) 10px 12px,transparent 13px) 0 0/18px 26px;
+  animation:twinkle 1.6s steps(2) infinite}
+@keyframes twinkle{50%{filter:brightness(.55) saturate(.7)}}
+/* falling snow on the map, shop and result screens: flakes made in game.js */
+.snow{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.snow i{position:absolute;top:-12px;border-radius:50%;background:var(--snow);opacity:.8;animation:flake linear infinite}
+@keyframes flake{to{transform:translate(var(--dx),106vh)}}
+.season-xmas #app{padding-top:34px}
+.season-xmas #qpanel{top:32px}
+.season-xmas #pen{padding-top:32px}
+.season-xmas #app{position:relative;z-index:1}
+.season-xmas #game,.season-xmas #pen{z-index:5}
+/* snow caps on the level cards */
+.season-xmas .lvl{border-top:7px solid var(--snow);border-radius:18px 18px 16px 16px}
+.season-xmas .lvl:hover{border-color:var(--xred);border-top-color:var(--snow)}
+.season-xmas .lvl.boss{border-color:var(--xred);border-top-color:var(--snow)}
+.season-xmas .card{border-color:rgba(234,246,255,.14)}
+.season-xmas .btn:not(.ghost):not(.blue){background:linear-gradient(180deg,#ffd95a,#ffcf3a);box-shadow:0 -3px 0 var(--snow) inset}
+/* penalties: snowy pitch */
+.season-xmas #pen{background:repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 8%,transparent 8% 16%),linear-gradient(#071022 0%,#0f1d3d 22%,#1c2a4a 34%,#cfe6f5 34%,#e3f1fb 55%,#2a7a44 56%,#25913f 75%,#1d7a35 100%)}
+.season-xmas #goalbox{border-color:#fff;box-shadow:0 -6px 0 0 var(--snow),0 0 0 2px rgba(0,0,0,.25),inset 0 18px 30px rgba(0,0,0,.45)}
+/* answers stay one neutral colour: red/green would hint which answer is right */
+.season-xmas .popt:not(.ok):not(.no){border-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.garland,.snow i{animation:none}.snow{display:none}}

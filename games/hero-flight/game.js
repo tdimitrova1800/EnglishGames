@@ -21,8 +21,23 @@ const sprite = (k, file) => { const im = new Image(); im.src = KP + file; SPR[k]
  ['star', 'star.png'], ['heart', 'hud_heart.png'], ['heartEmpty', 'hud_heart_empty.png'], ['hudCoin', 'hud_coin.png']].forEach(a => sprite(...a));
 const ready = k => SPR[k] && SPR[k].complete && SPR[k].naturalWidth > 0;
 const imgTag = (k, alt, cls = 'ico') => `<img class="${cls}" src="${SPR[k].src}" alt="${alt}">`;
-const coinIcon = () => imgTag('hudCoin', '🪙');
+const coinIcon = () => XMAS ? SEASON.currency : imgTag('hudCoin', '🪙');   // at Christmas the coins are presents
 const heartsHtml = n => Array.from({ length: 3 }, (_, k) => imgTag(k < n ? 'heart' : 'heartEmpty', k < n ? '❤️' : '🖤', 'ico heart')).join('');
+
+/* ===================== SEASON (Christmas etc.) ===================== */
+// A season from theme.json is on between its from and to dates (MM-DD, may wrap the new year).
+// ?theme=xmas or ?theme=none in the address overrides the date (for previews and tests).
+function pickSeason(){
+  const list = TH.seasons || [], q = new URLSearchParams(location.search).get('theme');
+  if (q) return list.find(s => s.id === q) || null;
+  const d = window.EG_DATE ? new Date(window.EG_DATE) : new Date();
+  const md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  return list.find(s => s.from <= s.to ? md >= s.from && md <= s.to : md >= s.from || md <= s.to) || null;
+}
+const SEASON = pickSeason();
+const CUR = SEASON && SEASON.currency || '🪙';
+if (SEASON) { document.body.classList.add('season-' + SEASON.id); if (SEASON.good) TH.good = SEASON.good; }
+const XMAS = !!SEASON && SEASON.id === 'xmas';
 
 /* ===================== SPEECH + SOUND ===================== */
 let VOICE = null;
@@ -106,8 +121,8 @@ function screenLogin(msg){
   setHome(false);
   $app.innerHTML = `
   <div style="text-align:center;margin-top:20px">
-    <div style="font-size:70px">🦸⚡</div>
-    <h1>${esc(TH.title)}</h1>
+    <div style="font-size:70px">🦸⚡${SEASON ? SEASON.titleIcon : ''}</div>
+    <h1>${esc(TH.title)}</h1>${SEASON ? `<div class="greet" id="greet">${esc(SEASON.greeting)}</div>` : ''}
     <div class="mono" style="color:var(--accent2);margin-top:6px">${esc(TH.subtitle)}</div>
   </div>
   <div class="card" style="max-width:460px;margin:20px auto">
@@ -150,7 +165,7 @@ function screenMap(){
       <div class="st">${b ? starStr(b.stars) : '☆☆☆'}</div><div class="vil" title="${esc(T.villain)}">${T.vemoji}</div></button>`; }).join('');
   $app.innerHTML = `
   <div class="spread" style="margin-bottom:10px">
-    <div><div class="mono muted">${esc(TH.subtitle)}</div><h2 style="font-size:38px">${esc(TH.title)}</h2></div>
+    <div><div class="mono muted">${esc(TH.subtitle)}</div><h2 style="font-size:38px">${esc(TH.title)} ${SEASON ? SEASON.titleIcon : ''}</h2></div>
     <div class="row"><button class="btn ghost small" id="bBoard">🏆 ${esc(UI.board)}</button><button class="btn ghost small" id="bShop">🛒 ${esc(UI.shop)}</button>
       <button class="btn ghost small" id="bOut">${esc(UI.logout)}</button></div>
   </div>
@@ -483,11 +498,14 @@ function draw(){
   const { ctx, W, H } = F;
   ctx.save();
   if (F.shake > 0) ctx.translate((Math.random() - .5) * 14 * F.shake, (Math.random() - .5) * 14 * F.shake);
-  const grd = ctx.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#0a1238'); grd.addColorStop(1, '#1a0b2e'); ctx.fillStyle = grd; ctx.fillRect(-20, -20, W + 40, H + 40);
-  ctx.fillStyle = '#fff'; F.stars.forEach(s => { ctx.globalAlpha = s.z * .7; ctx.fillRect(s.x * W, s.y * H, s.z * 2, s.z * 2); }); ctx.globalAlpha = 1;
+  const grd = ctx.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, XMAS ? '#0b1a3e' : '#0a1238'); grd.addColorStop(1, XMAS ? '#102347' : '#1a0b2e'); ctx.fillStyle = grd; ctx.fillRect(-20, -20, W + 40, H + 40);
+  if (XMAS) { ctx.fillStyle = '#eaf6ff'; F.stars.forEach(s => { ctx.globalAlpha = .45 + s.z * .5; ctx.beginPath(); ctx.arc(s.x * W + Math.sin(F.t * 1.3 + s.z * 9) * 10, s.y * H, 1 + s.z * 2.6, 0, 7); ctx.fill(); }); }
+  else { ctx.fillStyle = '#fff'; F.stars.forEach(s => { ctx.globalAlpha = s.z * .7; ctx.fillRect(s.x * W, s.y * H, s.z * 2, s.z * 2); }); }
+  ctx.globalAlpha = 1;
   // buildings (rooftops)
   F.bg.forEach(b => { const x = b.x * W - b.w / 2; ctx.fillStyle = `hsla(${b.hue},45%,${12 + b.z * 10}%,1)`; ctx.fillRect(x, b.y - b.h, b.w, b.h);
-    ctx.fillStyle = 'rgba(255,220,120,.35)'; for (let wy = b.y - b.h + 10; wy < b.y - 10; wy += 18) for (let wx = x + 8; wx < x + b.w - 8; wx += 16) if ((wx * 7 + wy * 3) % 5 < 2) ctx.fillRect(wx, wy, 6, 8); });
+    ctx.fillStyle = 'rgba(255,220,120,.35)'; for (let wy = b.y - b.h + 10; wy < b.y - 10; wy += 18) for (let wx = x + 8; wx < x + b.w - 8; wx += 16) if ((wx * 7 + wy * 3) % 5 < 2) ctx.fillRect(wx, wy, 6, 8);
+    if (XMAS) drawRoofXmas(ctx, x, b.y - b.h, b.w); });
   // lanes
   ctx.strokeStyle = 'rgba(58,209,255,.12)'; ctx.lineWidth = 2; ctx.setLineDash([18, 22]); ctx.lineDashOffset = -F.t * F.speed;
   for (let l = 1; l < 3; l++) { const x = F.colX + F.laneW * l; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
@@ -499,7 +517,8 @@ function draw(){
   F.objs.forEach(o => { const x = laneX(o.lane) + (o.k === 'bomb' ? Math.sin(F.t * 4 + o.wob) * 8 : 0);
     if (o.k === 'coin') {
       // the coin spins: its width follows a cosine, the side view shows when it is edge-on
-      if (ready('coin')) { const w = 62 * (.45 + .55 * Math.abs(Math.cos(F.t * 2.2 + o.y * .01))); ctx.drawImage(SPR.coin, x - w / 2, o.y - 31, w, 62); /* the coin fills ~60% of its 64 px tile */ }
+      if (XMAS) { ctx.font = '30px serif'; ctx.fillText(SEASON.collect, x, o.y); }
+      else if (ready('coin')) { const w = 62 * (.45 + .55 * Math.abs(Math.cos(F.t * 2.2 + o.y * .01))); ctx.drawImage(SPR.coin, x - w / 2, o.y - 31, w, 62); /* the coin fills ~60% of its 64 px tile */ }
       else { ctx.font = '26px serif'; ctx.fillText('🪙', x, o.y); }
     } else if (ready('bomb')) {
       // a red pulse behind the bomb says "danger" at a glance
@@ -524,6 +543,17 @@ function draw(){
   if (F.flash > 0) { ctx.fillStyle = `rgba(255,77,109,${F.flash * .6})`; ctx.fillRect(-20, -20, W + 40, H + 40); }
   ctx.restore();
 }
+// snow cap on the roof and a string of blinking coloured lights under it
+const LIGHTS = ['#ff4d5e', '#2ee59d', '#ffcf3a', '#3ad1ff'];
+function drawRoofXmas(ctx, x, top, w){
+  ctx.fillStyle = '#eaf6ff'; rr(ctx, x - 3, top - 7, w + 6, 10, 5); ctx.fill();
+  for (let k = 0, lx = x + 6; lx < x + w - 2; k++, lx += 12) {
+    const on = Math.floor(F.t * 2.5 + k) % 2 === 0, c = LIGHTS[k % 4], ly = top + 6 + Math.sin(k * 1.7) * 2;
+    ctx.globalAlpha = on ? 1 : .35; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(lx, ly, 2.6, 0, 7); ctx.fill();
+    if (on) { ctx.globalAlpha = .25; ctx.beginPath(); ctx.arc(lx, ly, 7, 0, 7); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+}
 function drawGate(g){
   const ctx = F.ctx, pad = 6;
   g.cells.forEach(c => {
@@ -534,7 +564,9 @@ function drawGate(g){
     }
     const pulse = .6 + Math.sin(F.t * 5) * .2;
     ctx.fillStyle = 'rgba(14,30,70,.88)'; rr(ctx, x, y, w, h, 14); ctx.fill();
-    ctx.shadowColor = '#3ad1ff'; ctx.shadowBlur = 16 * pulse; ctx.strokeStyle = '#3ad1ff'; ctx.lineWidth = 3; ctx.stroke(); ctx.shadowBlur = 0;
+    const gc = XMAS ? '#ffcf3a' : '#3ad1ff';   // one colour for every gate: red/green would hint the answer
+    ctx.shadowColor = gc; ctx.shadowBlur = 16 * pulse; ctx.strokeStyle = gc; ctx.lineWidth = 3; ctx.stroke(); ctx.shadowBlur = 0;
+    if (XMAS) { ctx.fillStyle = '#eaf6ff'; rr(ctx, x + 6, y - 5, w - 12, 9, 4); ctx.fill(); }
     // English answer, and its Bulgarian translation underneath when translation is on
     const tr = TR && c.tr ? c.tr : null;
     let fs = clamp(F.laneW / 7.5, 13, 22), lines, tl = [];
@@ -754,8 +786,11 @@ async function screenBoard(){
 }
 
 /* ===================== BOOT ===================== */
+if (XMAS) document.body.insertAdjacentHTML('afterbegin', '<div class="garland" aria-hidden="true"></div><div class="snow" aria-hidden="true">' +
+  Array.from({ length: 46 }, () => { const r = 2 + Math.random() * 4;
+    return `<i style="left:${(Math.random() * 100).toFixed(1)}%;width:${r.toFixed(1)}px;height:${r.toFixed(1)}px;opacity:${(.4 + Math.random() * .5).toFixed(2)};--dx:${Math.round(Math.random() * 80 - 40)}px;animation-duration:${(8 + Math.random() * 10).toFixed(1)}s;animation-delay:-${(Math.random() * 18).toFixed(1)}s"></i>`; }).join('') + '</div>');
 // read-only view of the running level for the automated tests
-if (window.EG_DB === 'demo') window.EG_TEST_HOOK = { get F(){ return F; }, get R(){ return R; }, get P(){ return P; } };
+if (window.EG_DB === 'demo') window.EG_TEST_HOOK = { get F(){ return F; }, get R(){ return R; }, get P(){ return P; }, SEASON }; 
 window.addEventListener('error', e => { if (DB) DB.logError(GAME, (e.message || 'error') + ' @' + (e.lineno || '')); });
 window.addEventListener('unhandledrejection', e => { if (DB) DB.logError(GAME, 'promise: ' + ((e.reason && e.reason.message) || e.reason)); });
 try {
