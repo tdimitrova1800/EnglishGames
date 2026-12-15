@@ -68,7 +68,11 @@ for (const g of games) {
     }
   });
 
-  test(`${g}: requested changes stay in (no clown villain)`, () => {
+  test(`${g}: requested changes stay in`, () => {
     assert.ok(!JSON.stringify(theme).includes('🤡'), 'the clown was removed on request');
+    const keeper = js.match(/id="keeper"[^>]*>([^<]*)</);
+    assert.ok(keeper, 'penalty goalkeeper element exists');
+    assert.ok(!/vemoji|heroEmoji/.test(keeper[1]), 'no villain or hero picture behind the goal (requested)');
+    assert.ok(!/id="shooter"/.test(js), 'no hero figure on the penalty screen (requested)');
   });
 }

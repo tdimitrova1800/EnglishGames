@@ -471,7 +471,7 @@ function screenPenalties(){
   $app.innerHTML = `<div id="pen"><div class="stadium"></div>
     <div class="ptop"><div class="spread mono"><span>${R.T.vemoji} BOSS: ${esc(R.T.villain)}</span><span class="dots" id="dots"></span><span>⚡ <b id="psup">${R.supers}</b></span></div>
     <div id="qtext" style="margin-top:6px"><div class="t" id="pq"></div><button class="spk" id="pspk">🔊</button></div></div>
-    <div id="goalbox"></div><div id="keeper">${R.T.vemoji}</div><div id="shooter">${heroEmoji()}</div><div id="ball">${ballEmoji()}</div><div id="penBig"></div>
+    <div id="goalbox"></div><div id="keeper" aria-hidden="true">🧤</div><div id="ball">${ballEmoji()}</div><div id="penBig"></div>
     <div id="penBottom"><button class="btn blue" id="bSuper">${esc(UI.useSuper)}</button></div></div>`;
   const goal = document.getElementById('goalbox'), keeper = document.getElementById('keeper'), ball = document.getElementById('ball');
   function layout(){
@@ -480,7 +480,7 @@ function screenPenalties(){
     const gb = goal.getBoundingClientRect();
     keeper.style.top = (gb.bottom - keeper.offsetHeight * .9) + 'px'; keeper.style.bottom = 'auto';
     const by = Math.min(window.innerHeight - 140, gb.bottom + (window.innerHeight - gb.bottom) * .45);
-    ball.dataset.y = by; document.getElementById('shooter').style.top = (by + 10) + 'px';
+    ball.dataset.y = by;
     if (!busy) { ball.style.transition = 'none'; ball.style.left = '50%'; ball.style.top = by + 'px'; ball.style.transform = 'translate(-50%,0) scale(1)'; }
   }
   window.onresize = layout;
@@ -540,37 +540,51 @@ function screenPenalties(){
 }
 
 /* ---------- RESULT ---------- */
-// The server decides the stars, XP and coins; the page only shows what it says.
-async function screenResult(){
+// The result shows at once; saving runs in the background. The server decides the
+// final stars, XP and coins, and the screen is updated when its answer arrives.
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error('timeout'), { kind: 'network' })), ms))]);
+function screenResult(){
   setHome(true, false);
   document.body.style.overflow = '';
-  const L = R.L, run = { level: R.i + 1, correct: R.correct, total: Math.max(1, R.total), goals: R.goals, shots: R.shots,
+  const run = { level: R.i + 1, correct: R.correct, total: Math.max(1, R.total), goals: R.goals, shots: R.shots,
     crashed: R.crashed, xp: R.xp, coins: R.coins, answers: R.answers, duration: Math.round((Date.now() - R.t0) / 1000) };
-  $app.innerHTML = `${hud()}<div class="card" style="text-align:center"><h2>${esc(UI.saving)}</h2></div>`;
-  let res = null, saveErr = '';
-  try { res = await DB.finishLevel(GAME, run); applyState(res.state); }
-  catch(e) { saveErr = e.kind === 'tooFast' ? UI.errTooFast : e.kind === 'network' ? UI.errNet : UI.saveFail; }
-  const pct = res ? res.pct : Math.round(100 * R.correct / run.total);
-  const won = res ? res.won : (!R.crashed && R.goals >= 3);
-  const stars = res ? res.stars : 0;
+  const pct = Math.round(100 * run.correct / run.total), won = !R.crashed && R.goals >= 3;
+  const stars = !won ? 0 : pct >= 90 ? 3 : pct >= 70 ? 2 : 1;   // same rule as the server
   const title = R.crashed ? UI.crash : won ? UI.win : UI.lose;
   const rev = R.wrongItems.map(it => `<li><b>${esc(it.t === 'order' ? '' : (it.t === 'listen' || it.t === 'sound' ? '🔊 ' + it.say : it.q))}</b> → <span style="color:var(--good)">${esc(answerText(it))}</span><br><span class="muted" style="font-size:15px">${esc(it.ex)}</span></li>`).join('');
-  $app.innerHTML = `${hud()}
+  $app.innerHTML = `<div id="resHud">${hud()}</div>
   <div class="card" style="text-align:center">
-    <div style="font-size:64px">${R.crashed ? '💥' : won ? '🏆 ' + heroEmoji() : R.T.vemoji}</div>
+    <div style="font-size:64px">${R.crashed ? '💥' : won ? '🏆' : '⚽'}</div>
     <h1 style="font-size:clamp(40px,9vw,64px)">${esc(title)}</h1>
     ${R.crashed ? `<p>${esc(UI.crashText)}</p>` : !won ? `<p>${esc(UI.loseText)}</p>` : ''}
     <div class="big-stars" id="resStars">${starStr(stars)}</div>
-    <p class="mono" style="margin-top:8px">${esc(UI.goals)}: ${R.goals}/${R.shots || 5} · ${R.correct}/${R.total} (${pct}%)${res ? ` · ⚡ +${res.xp_gained} XP · 🪙 +${res.coins_gained}` : ''} · 🔥 ${R.bestStreak}</p>
-    ${saveErr ? `<p class="err" id="saveErr" style="margin-top:8px">${esc(saveErr)}</p><button class="btn small blue" id="bRetrySave">${esc(UI.retrySave)}</button>` : `<p class="mono" style="color:var(--good)" id="savedOk">${esc(UI.savedOk)}</p>`}
+    <p class="mono" style="margin-top:8px">${esc(UI.goals)}: ${R.goals}/${R.shots || 5} · ${R.correct}/${R.total} (${pct}%) · 🔥 ${R.bestStreak}<span id="resGain"></span></p>
+    <div id="saveBox" class="mono muted" style="min-height:24px;margin-top:6px">${esc(UI.saving)}</div>
   </div>
   ${rev ? `<div class="card"><div class="mono muted">${esc(UI.review)}</div><ul class="rev" style="padding-left:20px;margin-top:6px">${rev}</ul></div>` : ''}
   <div class="row"><button class="btn ghost" id="bMap">${esc(UI.back)}</button><button class="btn blue" id="bAgain" style="flex:1">${esc(UI.retry)}</button>
-  ${R.i + 1 < LEVELS.length ? `<button class="btn" id="bNext" style="flex:1">LEVEL ${R.i + 2} ▶</button>` : ''}</div><div class="status" id="status"></div>`;
+  ${R.i + 1 < LEVELS.length ? `<button class="btn" id="bNext" style="flex:1">LEVEL ${R.i + 2} ▶</button>` : ''}</div>`;
   document.getElementById('bMap').onclick = screenMap;
   document.getElementById('bAgain').onclick = () => startRun(R.i);
   const bn = document.getElementById('bNext'); if (bn) bn.onclick = () => screenIntro(R.i + 1);
-  const br = document.getElementById('bRetrySave'); if (br) br.onclick = () => screenResult();
+  saveRun(run);
+}
+async function saveRun(run){
+  const box = () => document.getElementById('saveBox');
+  try {
+    const res = await withTimeout(DB.finishLevel(GAME, run), 15000);
+    applyState(res.state);
+    if (!box()) return;                     // the player already left this screen
+    document.getElementById('resStars').textContent = starStr(res.stars);
+    document.getElementById('resGain').textContent = ` · ⚡ +${res.xp_gained} XP · 🪙 +${res.coins_gained}`;
+    document.getElementById('resHud').innerHTML = hud();
+    box().innerHTML = `<span style="color:var(--good)" id="savedOk">${esc(UI.savedOk)}</span>`;
+  } catch(e) {
+    if (!box()) return;
+    const msg = e.kind === 'tooFast' ? UI.errTooFast : e.kind === 'network' ? UI.errNet : UI.saveFail;
+    box().innerHTML = `<span class="err" id="saveErr">${esc(msg)}</span> ${e.kind === 'tooFast' ? '' : `<button class="btn small blue" id="bRetrySave">${esc(UI.retrySave)}</button>`}`;
+    const br = document.getElementById('bRetrySave'); if (br) br.onclick = () => { box().textContent = UI.saving; saveRun(run); };
+  }
 }
 
 /* ===================== SHOP / BOARD ===================== */
