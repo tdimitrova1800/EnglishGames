@@ -20,7 +20,12 @@ jobs:
             [ -z "$slug" ] && continue
             page=$(curl -sL -A "Mozilla/5.0" "https://kenney.nl/assets/$slug" || true)
             url=$(echo "$page" | grep -oE '(https://kenney\.nl)?/media/pages/assets/[^"'"'"' ]+\.zip' | head -1)
-            if [ -z "$url" ]; then echo "MISSING $slug" >> kenney_raw/REPORT.txt; continue; fi
+            if [ -z "$url" ]; then url=$(echo "$page" | grep -oE 'href="[^"]+\.zip[^"]*"' | head -1 | sed -E 's/^href="//; s/"$//'); fi
+            if [ -z "$url" ]; then
+              echo "MISSING $slug (page $(echo "$page" | wc -c) bytes)" >> kenney_raw/REPORT.txt
+              echo "$page" | grep -oiE '(href|data-[a-z-]+)="[^"]*(download|zip|media)[^"]*"' | head -15 >> kenney_raw/REPORT.txt
+              continue
+            fi
             case "$url" in /*) url="https://kenney.nl$url";; esac
             curl -sL -A "Mozilla/5.0" -o /tmp/$slug.zip "$url" || { echo "FAILED $slug" >> kenney_raw/REPORT.txt; continue; }
             mkdir -p /tmp/x/$slug && unzip -q -o /tmp/$slug.zip -d /tmp/x/$slug || { echo "BADZIP $slug" >> kenney_raw/REPORT.txt; continue; }

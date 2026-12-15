@@ -16,6 +16,14 @@ for (const g of games) {
   const ui = await readJson(dir + 'ui.json');
   const js = await readFile(new URL(dir + 'game.js', root), 'utf8');
 
+  test(`${g}: seasons have valid dates and icons`, () => {
+    for (const se of theme.seasons || []) {
+      assert.match(se.id, /^[a-z]+$/, 'season id');
+      for (const d of [se.from, se.to]) assert.match(d, /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, `${se.id}: date ${d} must be MM-DD`);
+      assert.ok(se.currency && se.collect && se.greeting, `${se.id}: currency, collect icon and greeting`);
+    }
+  });
+
   test(`${g}: levels are numbered L1..Ln and match the theme`, () => {
     assert.deepEqual(content.levels.map(l => l.id), content.levels.map((_, i) => 'L' + (i + 1)));
     assert.equal(theme.levels.length, content.levels.length, 'theme has one entry per level');
