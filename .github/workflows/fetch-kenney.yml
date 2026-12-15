@@ -23,6 +23,7 @@ jobs:
             if [ -z "$url" ]; then url=$(echo "$page" | grep -oE 'href="[^"]+\.zip[^"]*"' | head -1 | sed -E 's/^href="//; s/"$//'); fi
             if [ -z "$url" ]; then
               echo "MISSING $slug (page $(echo "$page" | wc -c) bytes)" >> kenney_raw/REPORT.txt
+              [ -f kenney_raw/page-sample.html ] || echo "$page" > kenney_raw/page-sample.html
               echo "$page" | grep -oiE '(href|data-[a-z-]+)="[^"]*(download|zip|media)[^"]*"' | head -15 >> kenney_raw/REPORT.txt
               continue
             fi
