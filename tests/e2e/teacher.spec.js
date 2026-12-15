@@ -74,3 +74,30 @@ test('teacher sees results and the most missed questions', async ({ page }) => {
   await expect(card.locator('.st').first()).toContainText('★');
   await expect(card.locator('ol li')).toHaveCount(1);
 });
+
+test('teacher changes her password: old one stops working, new one works', async ({ page }) => {
+  await teacherLogin(page);
+  await page.click('#bPw');
+  await page.fill('#pwOld', 'wrong-password');
+  await page.fill('#pwNew', 'a-new-long-password');
+  await page.fill('#pwNew2', 'a-new-long-password');
+  await page.click('#pwSave');
+  await expect(page.locator('#pwErr')).toContainText('грешна');
+  await page.fill('#pwOld', 'demo-pass');
+  await page.fill('#pwNew2', 'something-else-123');
+  await page.click('#pwSave');
+  await expect(page.locator('#pwErr')).toContainText('не съвпадат');
+  await page.fill('#pwNew', 'short');
+  await page.click('#pwSave');
+  await expect(page.locator('#pwErr')).toContainText('12 знака');
+  await page.fill('#pwNew', 'a-new-long-password');
+  await page.fill('#pwNew2', 'a-new-long-password');
+  await page.click('#pwSave');
+  await expect(page.locator('#pwDone')).toBeVisible();
+  await page.click('#pwOk');
+  await page.click('#bOut');
+  await page.fill('#email', 'teacher@demo.local'); await page.fill('#pw', 'demo-pass'); await page.click('#bIn');
+  await expect(page.locator('#err')).toContainText('Грешен');
+  await page.fill('#pw', 'a-new-long-password'); await page.click('#bIn');
+  await expect(page.locator('#bAdd')).toBeVisible();
+});

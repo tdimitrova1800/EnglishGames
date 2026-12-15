@@ -43,6 +43,15 @@ async function supabaseDb(cfg) {
       return { uid: data.user.id };
     },
     async signOut() { await sb.auth.signOut(); },
+    // Teachers only: checks the current password again before setting the new one.
+    async changePassword(current, next) {
+      const { data: u } = await sb.auth.getUser();
+      if (!u || !u.user || !u.user.email) throw new DbError('denied', 'not signed in');
+      const { error: e1 } = await sb.auth.signInWithPassword({ email: u.user.email, password: current });
+      if (e1) throw new DbError('login', e1.message);
+      const { error: e2 } = await sb.auth.updateUser({ password: next });
+      if (e2) throw friendly(e2);
+    },
     getState: game => rpc('get_state', { p_game: game }),
     finishLevel: (game, r) => rpc('finish_level', { p_game: game, p_level: r.level, p_correct: r.correct, p_total: r.total,
       p_goals: r.goals, p_shots: r.shots, p_crashed: r.crashed, p_xp: r.xp, p_coins: r.coins, p_answers: r.answers, p_duration: r.duration }),
@@ -102,6 +111,12 @@ function demoDb() {
       S.session = id; save(); return { uid: id };
     },
     async signOut() { S.session = null; save(); },
+    async changePassword(current, next) {
+      const u = S.users[me()];
+      if (u.role !== 'teacher') throw new DbError('denied', 'teachers only');
+      if (u.password !== current) throw new DbError('login', 'Invalid login credentials');
+      u.password = next; save();
+    },
     async getState(game) { return state(game); },
     async finishLevel(game, r) {
       const uid = me();

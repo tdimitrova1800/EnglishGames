@@ -17,4 +17,4 @@ export function dbConfig() {
   return LIVE_HOSTS.includes(location.hostname) ? DATABASES.live : DATABASES.test;
 }
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
