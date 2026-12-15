@@ -1,0 +1,37 @@
+name: Fetch Kenney packs (CC0)
+# Temporary helper: downloads the packs listed in assets/kenney/packs.txt from kenney.nl
+# and commits their PNG files to this scratch branch, so they can be reviewed and picked.
+on:
+  push:
+    branches: [kenney-raw]
+    paths: [assets/kenney/packs.txt]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download packs
+        run: |
+          mkdir -p kenney_raw; : > kenney_raw/REPORT.txt
+          while read -r slug; do
+            [ -z "$slug" ] && continue
+            page=$(curl -sL -A "Mozilla/5.0" "https://kenney.nl/assets/$slug" || true)
+            url=$(echo "$page" | grep -oE '(https://kenney\.nl)?/media/pages/assets/[^"'"'"' ]+\.zip' | head -1)
+            if [ -z "$url" ]; then echo "MISSING $slug" >> kenney_raw/REPORT.txt; continue; fi
+            case "$url" in /*) url="https://kenney.nl$url";; esac
+            curl -sL -A "Mozilla/5.0" -o /tmp/$slug.zip "$url" || { echo "FAILED $slug" >> kenney_raw/REPORT.txt; continue; }
+            mkdir -p /tmp/x/$slug && unzip -q -o /tmp/$slug.zip -d /tmp/x/$slug || { echo "BADZIP $slug" >> kenney_raw/REPORT.txt; continue; }
+            mkdir -p kenney_raw/$slug
+            (cd /tmp/x/$slug && find . -type f \( -iname '*.png' -o -iname 'license*' \) ! -ipath '*spritesheet*' ! -ipath '*vector*' ! -ipath '*preview*' ! -ipath '*__MACOSX*' -print0 | xargs -0 -I{} cp --parents {} "$GITHUB_WORKSPACE/kenney_raw/$slug/")
+            echo "OK $slug $(find kenney_raw/$slug -type f | wc -l) files $(du -sh kenney_raw/$slug | cut -f1) $url" >> kenney_raw/REPORT.txt
+          done < assets/kenney/packs.txt
+          cat kenney_raw/REPORT.txt
+      - name: Commit to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add kenney_raw
+          git commit -q -m "Kenney: изтеглени пакети (работен клон)" && git push
