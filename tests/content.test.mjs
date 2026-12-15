@@ -1,0 +1,74 @@
+// Checks the questions and texts of every game before anything goes live.
+// Most real breakages come from editing content, so this runs on every change.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+
+const root = new URL('../', import.meta.url);
+const readJson = async p => JSON.parse(await readFile(new URL(p, root), 'utf8'));
+const games = (await readdir(new URL('games/', root), { withFileTypes: true })).filter(d => d.isDirectory()).map(d => d.name);
+const TYPES = ['mc', 'tf', 'match', 'order', 'listen', 'sound'];
+
+for (const g of games) {
+  const dir = `games/${g}/`;
+  const content = await readJson(dir + 'content.json');
+  const theme = await readJson(dir + 'theme.json');
+  const ui = await readJson(dir + 'ui.json');
+  const js = await readFile(new URL(dir + 'game.js', root), 'utf8');
+
+  test(`${g}: levels are numbered L1..Ln and match the theme`, () => {
+    assert.deepEqual(content.levels.map(l => l.id), content.levels.map((_, i) => 'L' + (i + 1)));
+    assert.equal(theme.levels.length, content.levels.length, 'theme has one entry per level');
+  });
+
+  test(`${g}: every question is complete and has exactly one right answer`, () => {
+    for (const L of content.levels) {
+      assert.ok(L.items.length >= 3, `${L.id} has at least 3 items`);
+      assert.ok(L.intro && L.topic, `${L.id} has topic and intro`);
+      L.items.forEach((it, k) => {
+        const where = `${L.id}-${k + 1}`;
+        assert.ok(TYPES.includes(it.t), `${where}: unknown type ${it.t}`);
+        assert.ok(it.ex && it.ex.length > 5, `${where}: missing explanation`);
+        if (['mc', 'listen', 'sound'].includes(it.t)) {
+          assert.ok(Array.isArray(it.opts) && it.opts.length >= 2, `${where}: needs 2+ options`);
+          assert.ok(Number.isInteger(it.a) && it.a >= 0 && it.a < it.opts.length, `${where}: answer index out of range`);
+          assert.equal(new Set(it.opts.map(o => o.trim().toLowerCase())).size, it.opts.length, `${where}: duplicate options`);
+          it.opts.forEach(o => assert.ok(o.trim(), `${where}: empty option`));
+        }
+        if (it.t === 'mc') assert.ok(it.q && it.q.trim(), `${where}: empty question`);
+        if (it.t === 'listen' || it.t === 'sound') assert.ok(it.say, `${where}: nothing to say`);
+        if (it.t === 'tf') { assert.equal(typeof it.a, 'boolean', `${where}: answer must be true/false`); assert.ok(it.q); }
+        if (it.t === 'match') {
+          assert.ok(it.pairs.length >= 2, `${where}: needs 2+ pairs`);
+          assert.equal(new Set(it.pairs.map(p => p[0])).size, it.pairs.length, `${where}: duplicate left side`);
+          assert.equal(new Set(it.pairs.map(p => p[1])).size, it.pairs.length, `${where}: duplicate right side`);
+        }
+        if (it.t === 'order') assert.ok(it.s && it.s.split(' ').length >= 2 && it.q, `${where}: sentence to order`);
+      });
+    }
+  });
+
+  test(`${g}: every level has questions the flight and penalties can use`, () => {
+    content.levels.forEach(L => assert.ok(L.items.some(it => ['mc', 'tf', 'listen', 'sound'].includes(it.t)), `${L.id}: no flight questions`));
+  });
+
+  test(`${g}: every text the game uses exists in ui.json`, () => {
+    const used = [...new Set([...js.matchAll(/UI\.([a-zA-Z]+)/g)].map(m => m[1]))];
+    const missing = used.filter(k => !(k in ui));
+    assert.deepEqual(missing, [], 'missing texts: ' + missing.join(', '));
+  });
+
+  test(`${g}: shop prices in the game equal the prices in the database`, async () => {
+    const sql = (await Promise.all((await readdir(new URL('supabase/migrations/', root))).sort()
+      .map(f => readFile(new URL('supabase/migrations/' + f, root), 'utf8')))).join('\n');
+    for (const item of theme.shop) {
+      const m = sql.match(new RegExp(`\\('${theme.gameId}', '${item.id}', '${item.kind}', (\\d+)\\)`));
+      assert.ok(m, `${item.id} is missing in the database migrations`);
+      assert.equal(+m[1], item.price, `${item.id}: price differs`);
+    }
+  });
+
+  test(`${g}: requested changes stay in (no clown villain)`, () => {
+    assert.ok(!JSON.stringify(theme).includes('🤡'), 'the clown was removed on request');
+  });
+}

@@ -1,0 +1,32 @@
+:root{--bg:#0d1220;--panel:#161d31;--panel2:#1e2741;--accent:#ffcf3a;--accent2:#3ad1ff;--hot:#ff4d6d;--good:#3dff9a;--text:#eef2ff;--muted:#8b95b8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:26px;margin:0}
+h2{font-size:20px;margin:0 0 10px}
+.card{background:var(--panel);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:16px;margin:14px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+label{display:block;font-size:13px;color:var(--muted);margin-top:8px}
+input{width:100%;padding:11px;font-size:17px;border-radius:9px;border:2px solid rgba(255,255,255,.15);background:var(--panel2);color:var(--text)}
+input:focus{outline:none;border-color:var(--accent)}
+button{font:inherit;border:none;border-radius:9px;padding:10px 16px;background:var(--accent);color:#1a1300;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--text);border:2px solid rgba(255,255,255,.2)}
+button.danger{background:var(--hot);color:#fff}
+button.small{padding:6px 10px;font-size:14px}
+button:disabled{opacity:.4;cursor:default}
+.muted{color:var(--muted)}
+.err{color:var(--hot);min-height:22px}
+.ok{color:var(--good)}
+.code{font:700 28px/1.2 ui-monospace,Menlo,Consolas,monospace;color:var(--accent);letter-spacing:.04em;background:var(--panel2);padding:8px 14px;border-radius:10px;display:inline-block;user-select:all}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.07);text-align:center}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.l,th.l{text-align:left}
+.st{color:var(--accent);white-space:nowrap}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+ol{margin:6px 0 0;padding-left:22px}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.badge.test{background:var(--hot);color:#fff}
+.badge.live{background:var(--good);color:#002b14}
+.badge.demo{background:var(--accent2);color:#001a24}

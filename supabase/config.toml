@@ -1,0 +1,9 @@
+# Used only by the automated database tests in GitHub Actions (a throw-away local copy).
+project_id = "englishgames"
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+enable_signup = false
