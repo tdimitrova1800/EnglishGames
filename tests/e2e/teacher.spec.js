@@ -101,3 +101,12 @@ test('teacher changes her password: old one stops working, new one works', async
   await page.fill('#pw', 'a-new-long-password'); await page.click('#bIn');
   await expect(page.locator('#bAdd')).toBeVisible();
 });
+
+test('Unit 3 is imported once as the first material', async ({ page }) => {
+  await teacherLogin(page);
+  await expect(page.locator('#materials li')).toHaveCount(1);
+  await expect(page.locator('#materials li')).toContainText('Unit 3');
+  await expect(page.locator('#materials li')).toContainText('116 въпроса');
+  await page.reload();
+  await expect(page.locator('#materials li')).toHaveCount(1);   // not imported twice
+});

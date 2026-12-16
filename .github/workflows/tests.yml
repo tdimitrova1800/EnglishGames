@@ -45,8 +45,11 @@ jobs:
           version: latest
       - name: Start a throw-away database with all migrations
         run: supabase db start
-      - name: Run security tests
+      - name: Run database tests (every file in tests/db)
         run: |
-          out=$(psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f tests/db/security.test.sql 2>&1) || { echo "$out"; exit 1; }
-          echo "$out" | tail -5
-          echo "$out" | grep -q "ALL DB TESTS PASSED"
+          for f in tests/db/*.test.sql; do
+            echo "== $f"
+            out=$(psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f "$f" 2>&1) || { echo "$out"; exit 1; }
+            echo "$out" | grep -q "ALL DB TESTS PASSED" || { echo "$out"; exit 1; }
+            echo "passed"
+          done

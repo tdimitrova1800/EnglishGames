@@ -132,6 +132,7 @@ function screenLogin(msg){
     <div class="err" id="err" role="alert">${esc(msg || '')}</div>
     <button class="btn" id="bIn" style="width:100%">${esc(UI.login)}</button>
     <p class="muted" style="font-size:15px;margin-top:12px">${esc(UI.loginHint)}</p>
+    <p style="font-size:15px;margin-top:6px"><a href="../../parents/" id="parentsLink" style="color:var(--accent2)">${esc(UI.parents)}</a></p>
     ${DB.mode !== 'live' ? `<p class="mono" style="margin-top:8px;color:var(--hot)">● ${esc(DB.mode === 'demo' ? UI.demoMode : UI.testMode)}</p>` : ''}
   </div>
   <p class="mono muted" style="text-align:center">v${APP_VERSION}</p>`;

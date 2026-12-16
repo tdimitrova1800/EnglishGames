@@ -1,0 +1,68 @@
+name: Nightly database backup
+# Every night: a full copy of the LIVE database (tables + logins), encrypted with a password, kept 30 days.
+# The repository is public, so the copy is ALWAYS encrypted before it leaves the runner.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   LIVE_DB_URL        – Supabase → englishgames-live → Connect → "Session pooler" connection string (with the database password)
+#   BACKUP_PASSPHRASE  – a long password only Tatyana knows; without it the copy cannot be opened
+# Without them the job only prints a reminder and stops (it does not fail).
+#
+# Restore (on your computer):
+#   gpg --decrypt live-YYYY-MM-DD.dump.gpg > live.dump
+#   pg_restore --list live.dump                      # see what is inside
+#   pg_restore --no-owner -d "<database url>" live.dump
+on:
+  schedule:
+    - cron: '17 1 * * *'        # 01:17 UTC = 03:17 Bulgarian winter time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check the secrets
+        id: cfg
+        env:
+          URL: ${{ secrets.LIVE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$PASS" ]; then
+            echo "::notice::Backup skipped: add the secrets LIVE_DB_URL and BACKUP_PASSPHRASE to turn it on."
+            echo "ready=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Dump the live database
+        if: steps.cfg.outputs.ready == 'yes'
+        env:
+          URL: ${{ secrets.LIVE_DB_URL }}
+        run: |
+          set -euo pipefail
+          docker run --rm -e URL="$URL" -v "$PWD:/out" postgres:17 \
+            sh -c 'pg_dump "$URL" --format=custom --no-owner --no-privileges --schema=public --schema=auth --file=/out/live.dump'
+          # the copy must be readable before we keep it
+          docker run --rm -v "$PWD:/out" postgres:17 pg_restore --list /out/live.dump > list.txt
+          echo "objects in the copy: $(grep -c . list.txt)"
+          grep -q "TABLE DATA public profiles" list.txt
+      - name: Encrypt
+        if: steps.cfg.outputs.ready == 'yes'
+        env:
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          name="live-$(date -u +%F).dump.gpg"
+          gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase-fd 0 --output "$name" live.dump <<< "$PASS"
+          shred -u live.dump list.txt
+          echo "NAME=$name" >> "$GITHUB_ENV"
+          ls -l "$name"
+      - uses: actions/upload-artifact@v4
+        if: steps.cfg.outputs.ready == 'yes'
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ env.NAME }}
+          retention-days: 30
+          if-no-files-found: error

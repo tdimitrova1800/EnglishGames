@@ -1,8 +1,10 @@
 // Teacher panel: sign in, create student accounts, see progress and most missed questions.
 import { getDb } from '../shared/db.js';
 import { APP_VERSION } from '../shared/config.js';
+import { contentToMaterial } from '../shared/materials.js';
 
-const GAMES = [{ id: 'heroflight', name: 'Hero Flight – Unit 3', path: '../games/hero-flight/' }];
+const GAMES = [{ id: 'heroflight', name: 'Hero Flight – Unit 3', path: '../games/hero-flight/',
+  material: { source: 'games/hero-flight/content.json', title: 'Unit 3 – My future job' } }];
 const $app = document.getElementById('app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const starStr = n => '★'.repeat(n) + '☆'.repeat(3 - n);
@@ -46,6 +48,7 @@ async function screenMain() {
   try { list = await DB.teacherOverview(game.id); }
   catch (e) { await DB.signOut(); screenLogin(e.kind === 'denied' ? 'Този акаунт няма учителски права.' : 'Няма връзка. Опитай пак.'); return; }
   const levels = content.levels;
+  const materials = await ensureMaterials();
   const created = lastCreated ? `
     <div class="card" id="newCode" style="border:2px solid var(--good)">
       <h2>✅ ${esc(lastCreated.nick)} – ${lastCreated.reset ? 'нов код' : 'акаунтът е създаден'}</h2>
@@ -73,6 +76,9 @@ async function screenMain() {
       <div class="row"><input id="nick" maxlength="20" placeholder="Ник, напр. Niki (без истинско име)" style="flex:1;min-width:200px"><button id="bAdd">Създай</button></div>
       <div class="err" id="addErr" role="alert"></div>
       <p class="muted" style="font-size:14px">Ползвай прякор, не истинско име. Системата генерира таен код, който даваш на ученика.</p></div>
+    <div class="card" id="materials"><h2>📚 Материали</h2>${materials.length
+      ? `<ul>${materials.map(m => `<li>${esc(m.title)} <span class="mono muted">· ${m.items} въпроса · ${m.status === 'published' ? 'публикуван' : m.status === 'draft' ? 'чернова' : 'архив'}</span></li>`).join('')}</ul>`
+      : '<p class="muted">Още няма материали.</p>'}<p class="muted" style="font-size:13px">Редакторът и задаването идват в следващата версия.</p></div>
     <h2 style="margin-top:20px">Ученици: ${list.length}</h2>
     <p class="muted" style="font-size:13px">${levels.map((L, i) => (i + 1) + ' = ' + esc(L.topic)).join(' · ')}</p>
     ${rows || '<p class="muted">Още няма ученици.</p>'}
@@ -106,6 +112,21 @@ async function screenMain() {
     try { await navigator.clipboard.writeText(msg); document.getElementById('copied').textContent = 'Копирано ✓'; }
     catch (e) { document.getElementById('copied').textContent = 'Копирай ръчно от горе.'; }
   };
+}
+
+// The games' content files are imported into the database once, as materials (Stage 1).
+// Importing the same file again changes nothing, so this is safe on every login.
+async function ensureMaterials() {
+  try {
+    let list = await DB.teacherMaterials();
+    for (const g of GAMES) {
+      if (!g.material || list.some(m => m.source === g.material.source)) continue;
+      const c = await fetch(g.path + 'content.json', { cache: 'no-cache' }).then(r => r.json());
+      await DB.importMaterial(g.material.source, contentToMaterial(c, g.material.title));
+      list = await DB.teacherMaterials();
+    }
+    return list;
+  } catch (e) { return []; }
 }
 
 function screenPassword() {
