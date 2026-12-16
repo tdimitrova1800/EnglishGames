@@ -12,6 +12,18 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const rnd = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+/* ===================== SPRITES (Kenney, CC0) ===================== */
+// Pictures from assets/kenney. If one does not load, the game draws the old emoji instead.
+const KP = '../../assets/kenney/new-platformer-pack/Tiles/';
+const SPR = {};
+const sprite = (k, file) => { const im = new Image(); im.src = KP + file; SPR[k] = im; };
+[['coin', 'coin_gold.png'], ['bomb', 'bomb.png'],
+ ['star', 'star.png'], ['heart', 'hud_heart.png'], ['heartEmpty', 'hud_heart_empty.png'], ['hudCoin', 'hud_coin.png']].forEach(a => sprite(...a));
+const ready = k => SPR[k] && SPR[k].complete && SPR[k].naturalWidth > 0;
+const imgTag = (k, alt, cls = 'ico') => `<img class="${cls}" src="${SPR[k].src}" alt="${alt}">`;
+const coinIcon = () => imgTag('hudCoin', '🪙');
+const heartsHtml = n => Array.from({ length: 3 }, (_, k) => imgTag(k < n ? 'heart' : 'heartEmpty', k < n ? '❤️' : '🖤', 'ico heart')).join('');
+
 /* ===================== SPEECH + SOUND ===================== */
 let VOICE = null;
 function pickVoice(){ const vs = speechSynthesis.getVoices();
@@ -126,7 +138,7 @@ async function enter(){
 }
 function hud(){
   return `<div class="hud"><div class="row"><span class="chip">${heroEmoji()} <b>${esc(P.nick)}</b></span><span class="chip">${esc(UI.rank)}: <b>${esc(rankOf(P.xp))}</b></span></div>
-    <div class="row"><span class="chip">⚡ <b>${P.xp}</b> XP</span><span class="chip">🪙 <b>${P.coins}</b></span></div></div>`;
+    <div class="row"><span class="chip">⚡ <b>${P.xp}</b> XP</span><span class="chip">${coinIcon()} <b>${P.coins}</b></span></div></div>`;
 }
 function screenMap(){
   setHome(false);
@@ -304,7 +316,7 @@ function startFlight(n){
   document.body.style.overflow = 'hidden';
   $app.innerHTML = `<div id="game"><canvas id="cv"></canvas>
     <div id="qpanel"><div class="top"><span>${R.T.icon} ${esc(R.T.name)}</span><span class="boostTag" id="boost"></span>
-      <span>🪙 <b id="qc">0</b></span><span class="hearts" id="hearts"></span></div>
+      <span>${coinIcon()} <b id="qc">0</b></span><span class="hearts" id="hearts"></span></div>
       <div id="qtext"><div class="t" id="qt"></div><div class="qbtns"><span id="qspkWrap"></span><span id="qtrWrap"></span></div></div>
       <div id="qnav"></div></div>
     <button class="btn ghost small" id="pauseBtn" style="background:rgba(10,16,40,.88)">❚❚</button><div id="modal"><div class="box" id="mbox"></div></div></div>`;
@@ -368,7 +380,7 @@ function resolveGate(){
     const first = answer(n, true, it, xp, 3 * m);
     if (F.streak === 3 || F.streak === 6) { sfx('boost'); toast('BOOST ×' + mult() + '!'); } else { sfx('good'); toast(rnd(TH.good) + (first ? ' +' + xp : '')); }
     if (F.streak === 5) { F.shield = true; toast('🛡️ SHIELD!'); }
-    burst(laneX(F.lane), F.heroY - 20, '#3dff9a', 26);
+    burst(laneX(F.lane), F.heroY - 20, '#3dff9a', 26); starBurst(laneX(F.lane), F.heroY - 20);
     setTimeout(() => speak(fullSay(it)), 120);
     paintHud();
     const nextIsFlight = R.steps[n + 1] && R.steps[n + 1].ph === 'flight';
@@ -395,7 +407,7 @@ function resolveGate(){
 function newBuilding(y){ const side = Math.random() < .5; const w = 40 + Math.random() * 90;
   return { x: side ? Math.random() * .22 : .78 + Math.random() * .22, y, w, h: 50 + Math.random() * 140, hue: 220 + Math.random() * 40, z: .4 + Math.random() * .5 }; }
 function paintHud(){
-  document.getElementById('hearts').textContent = '❤️'.repeat(R.hearts) + '🖤'.repeat(3 - R.hearts);
+  document.getElementById('hearts').innerHTML = heartsHtml(R.hearts);
   document.getElementById('qc').textContent = R.coins;
   const m = mult(); document.getElementById('boost').textContent = (F.shield ? '🛡️ ' : '') + (m > 1 ? 'BOOST ×' + m : (F.streak ? '🔥 ' + F.streak : ''));
 }
@@ -457,6 +469,9 @@ function update(dt){
   F.shake = Math.max(0, F.shake - dt); F.flash = Math.max(0, F.flash - dt);
 }
 function burst(x, y, color, n){ for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, s = 80 + Math.random() * 260; F.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: .6, max: .6, color, r: 3 + Math.random() * 4 }); } }
+// a few spinning stars fly out of a right answer
+function starBurst(x, y){ for (let k = 0; k < 7; k++) { const a = -Math.PI / 2 + (k - 3) * .38, s = 220 + Math.random() * 120;
+  F.parts.push({ star: true, x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: .8, max: .8, rot: Math.random() * 6, r: 14 + Math.random() * 8 }); } }
 function toast(t){ const g = document.getElementById('game') || document.getElementById('pen'); if (!g) return; const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; g.appendChild(d); setTimeout(() => d.remove(), 1000); }
 function rr(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function wrapLines(ctx, text, maxW){
@@ -482,12 +497,24 @@ function draw(){
   // objects
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   F.objs.forEach(o => { const x = laneX(o.lane) + (o.k === 'bomb' ? Math.sin(F.t * 4 + o.wob) * 8 : 0);
-    if (o.k === 'coin') { ctx.font = '26px serif'; ctx.fillText('🪙', x, o.y); }
+    if (o.k === 'coin') {
+      // the coin spins: its width follows a cosine, the side view shows when it is edge-on
+      if (ready('coin')) { const w = 62 * (.45 + .55 * Math.abs(Math.cos(F.t * 2.2 + o.y * .01))); ctx.drawImage(SPR.coin, x - w / 2, o.y - 31, w, 62); /* the coin fills ~60% of its 64 px tile */ }
+      else { ctx.font = '26px serif'; ctx.fillText('🪙', x, o.y); }
+    } else if (ready('bomb')) {
+      // a red pulse behind the bomb says "danger" at a glance
+      const pulse = .55 + .45 * Math.sin(F.t * 7 + o.wob), gl = ctx.createRadialGradient(x, o.y, 6, x, o.y, 40);
+      gl.addColorStop(0, `rgba(255,77,109,${.55 * pulse})`); gl.addColorStop(1, 'rgba(255,77,109,0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, o.y, 40, 0, 7); ctx.fill();
+      ctx.drawImage(SPR.bomb, x - 26, o.y - 26, 52, 52);
+    }
     else { ctx.font = '38px serif'; ctx.fillText('💣', x, o.y); } });
   // gate
   if (F.gate) drawGate(F.gate);
   // particles
-  F.parts.forEach(p => { ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }); ctx.globalAlpha = 1;
+  F.parts.forEach(p => { ctx.globalAlpha = Math.max(0, p.life / p.max);
+    if (p.star) { if (ready('star')) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot + F.t * 5); ctx.drawImage(SPR.star, -p.r, -p.r, p.r * 2, p.r * 2); ctx.restore(); } return; }
+    ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }); ctx.globalAlpha = 1;
   // hero
   const hx = F.heroX, hy = F.heroY + Math.sin(F.t * 6) * 4;
   const glow = ctx.createRadialGradient(hx, hy, 4, hx, hy, 48); glow.addColorStop(0, F.shield ? 'rgba(58,209,255,.6)' : 'rgba(255,207,58,.45)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
@@ -687,7 +714,7 @@ async function saveRun(run){
     applyState(res.state);
     if (!box()) return;                     // the player already left this screen
     document.getElementById('resStars').textContent = starStr(res.stars);
-    document.getElementById('resGain').textContent = ` · ⚡ +${res.xp_gained} XP · 🪙 +${res.coins_gained}`;
+    document.getElementById('resGain').innerHTML = ` · ⚡ +${res.xp_gained} XP · ${coinIcon()} +${res.coins_gained}`;
     document.getElementById('resHud').innerHTML = hud();
     box().innerHTML = `<span style="color:var(--good)" id="savedOk">${esc(UI.savedOk)}</span>`;
   } catch(e) {
@@ -703,7 +730,7 @@ function screenShop(){
   setHome(true, false);
   const items = TH.shop.map(s => { const own = P.owned.includes(s.id), eq = P.eq[s.kind] === s.id;
     return `<div class="item ${eq ? 'eq' : ''}"><div class="ic">${s.icon}</div><div class="osw" style="font-size:16px">${esc(s.name)}</div>
-      <div class="mono" style="margin:6px 0">🪙 ${s.price}</div>
+      <div class="mono" style="margin:6px 0">${coinIcon()} ${s.price}</div>
       ${own ? `<button class="btn small ${eq ? 'ghost' : 'blue'}" data-eq="${s.id}">${esc(eq ? UI.equipped : UI.equip)}</button>` : `<button class="btn small" data-buy="${s.id}" ${P.coins < s.price ? 'disabled' : ''}>${esc(UI.buy)}</button>`}</div>`; }).join('');
   $app.innerHTML = `${hud()}<div class="card"><h2>🛒 ${esc(UI.shop)}</h2><p class="muted" style="margin:6px 0 12px">${esc(UI.noMoney)}</p><div class="shopgrid">${items}</div></div>
     <button class="btn ghost" id="bMap">${esc(UI.back)}</button><div class="status" id="status"></div>`;

@@ -147,3 +147,6 @@ tr.me td{color:var(--accent);font-weight:600}
 .mt{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .mt .mtx{flex:1}
 .dots span.cur{outline:2px solid var(--accent);outline-offset:2px}
+/* Kenney sprites in the HUD */
+.ico{width:1.15em;height:1.15em;vertical-align:-.2em;object-fit:contain}
+.hearts .ico.heart{width:24px;height:24px;margin-left:2px}
