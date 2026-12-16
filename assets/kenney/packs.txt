@@ -2,13 +2,9 @@ jumper-pack
 tappy-plane
 particle-pack
 sports-pack
-holiday-pack-2016
 platformer-art-winter
 background-elements-redux
 ui-pack
 game-icons
 toon-characters-1
-
-
-
-
+new-platformer-pack
