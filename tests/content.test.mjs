@@ -88,3 +88,18 @@ for (const g of games) {
     assert.ok(/class="popt/.test(js), 'penalty answers are buttons under the goal (requested)');
   });
 }
+
+// Graphics: every Kenney picture a game uses exists, and every pack keeps its licence file.
+test('graphics: used sprites exist and every pack has its licence', async () => {
+  const { existsSync, readdirSync } = await import('node:fs');
+  const lib = new URL('assets/kenney/', root);
+  for (const pack of readdirSync(lib, { withFileTypes: true }).filter(d => d.isDirectory()))
+    assert.ok(readdirSync(new URL(pack.name + '/', lib)).some(f => /^license\.txt$/i.test(f)), `${pack.name}: License.txt`);
+  for (const g of games) {
+    const js = await readFile(new URL(`games/${g}/game.js`, root), 'utf8');
+    const base = (js.match(/const KP = '([^']+)'/) || [])[1];
+    if (!base) continue;
+    for (const [, f] of js.matchAll(/\['\w+', '([\w-]+\.png)'\]/g))
+      assert.ok(existsSync(new URL(`games/${g}/` + base + f, root)), `${g}: missing sprite ${f}`);
+  }
+});
