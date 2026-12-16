@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Асистент – уроци по английски</title>
+<style>
+  :root { --bg:#f6f3ee; --card:#fff; --ink:#22303c; --muted:#6b7680; --accent:#2f6f5e; --accent-2:#e9f2ef; --line:#e4ded5; --warn:#fff6e5; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width:720px; margin:0 auto; padding:24px 16px 120px; }
+  header h1 { font-size:1.5rem; margin:0 0 4px; }
+  header p { margin:0; color:var(--muted); }
+  .demo { margin:14px 0 18px; background:var(--warn); border:1px solid #f0dcb0; border-radius:10px; padding:8px 12px; font-size:.9rem; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }
+  .chips button { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px; padding:6px 12px; font:inherit; font-size:.9rem; cursor:pointer; }
+  .chips button:hover { border-color:var(--accent); }
+  #log { display:flex; flex-direction:column; gap:12px; }
+  .msg { padding:12px 14px; border-radius:14px; max-width:88%; white-space:pre-wrap; }
+  .me { align-self:flex-end; background:var(--accent); color:#fff; border-bottom-right-radius:4px; }
+  .bot { align-self:flex-start; background:var(--card); border:1px solid var(--line); border-bottom-left-radius:4px; }
+  .bot.handoff { background:var(--accent-2); }
+  .src { margin-top:8px; font-size:.78rem; color:var(--muted); white-space:normal; }
+  .src span { display:inline-block; background:var(--bg); border-radius:6px; padding:1px 6px; margin:2px 4px 0 0; }
+  .typing { color:var(--muted); font-style:italic; }
+  form { position:fixed; left:0; right:0; bottom:0; background:linear-gradient(transparent, var(--bg) 30%); padding:20px 16px 16px; }
+  .bar { max-width:720px; margin:0 auto; display:flex; gap:8px; }
+  textarea { flex:1; resize:none; border:1px solid var(--line); border-radius:12px; padding:12px; font:inherit; min-height:48px; max-height:140px; }
+  textarea:focus { outline:2px solid var(--accent); border-color:transparent; }
+  .send { border:0; background:var(--accent); color:#fff; border-radius:12px; padding:0 18px; font:inherit; font-weight:600; cursor:pointer; }
+  .send:disabled { opacity:.5; cursor:default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Въпроси за уроците по английски</h1>
+    <p>Цени, записване, отменяне на урок, отказ и връщане на пари.</p>
+  </header>
+  <div class="demo">Демо версия. Асистентът отговаря само по написаните правила. Когато правилата не дават ясен отговор, въпросът се предава на преподавателя.</div>
+  <div class="chips" id="chips">
+    <button>Колко струва пакет от 8 урока?</button>
+    <button>Платих преди 10 дни и още нямам урок. Мога ли да си върна парите?</button>
+    <button>Мога ли да отменя урок 3 часа преди началото?</button>
+    <button>Има ли отстъпка за двама братя?</button>
+  </div>
+  <div id="log" aria-live="polite"></div>
+</div>
+<form id="f">
+  <div class="bar">
+    <textarea id="q" maxlength="500" placeholder="Напишете въпрос…" aria-label="Въпрос"></textarea>
+    <button class="send" id="send">Изпрати</button>
+  </div>
+</form>
+<script>
+  const log = document.getElementById("log"), q = document.getElementById("q"), send = document.getElementById("send");
+  function add(cls, text) {
+    const d = document.createElement("div"); d.className = "msg " + cls; d.textContent = text;
+    log.appendChild(d); d.scrollIntoView({ behavior: "smooth", block: "end" }); return d;
+  }
+  async function ask(text) {
+    text = text.trim(); if (!text || send.disabled) return;
+    add("me", text); q.value = ""; send.disabled = true;
+    const wait = add("bot typing", "Проверявам правилата…");
+    try {
+      const r = await fetch("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: text }) });
+      const data = await r.json();
+      wait.remove();
+      const d = add("bot" + (data.answered === false ? " handoff" : ""), data.answer || data.error || "Нещо се обърка.");
+      if (data.sources && data.sources.length) {
+        const s = document.createElement("div"); s.className = "src"; s.append("Източник: ");
+        for (const x of data.sources) { const b = document.createElement("span"); b.textContent = x.title + " (" + x.source + ")"; s.appendChild(b); }
+        d.appendChild(s);
+      }
+    } catch (e) { wait.remove(); add("bot", "Няма връзка. Моля, опитайте отново."); }
+    send.disabled = false; q.focus();
+  }
+  document.getElementById("f").addEventListener("submit", (e) => { e.preventDefault(); ask(q.value); });
+  q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(q.value); } });
+  document.getElementById("chips").addEventListener("click", (e) => { if (e.target.tagName === "BUTTON") ask(e.target.textContent); });
+</script>
+</body>
+</html>
