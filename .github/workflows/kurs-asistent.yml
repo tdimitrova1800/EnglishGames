@@ -1,0 +1,26 @@
+name: Асистент – обнови правилата
+
+# При всяка промяна в kurs-asistent/pravila/ (след Merge в main)
+# казва на асистента да прочете наново правилата от този commit.
+# Не е нужен таен ключ: асистентът чете файловете само от това хранилище.
+on:
+  push:
+    branches: [main]
+    paths: ["kurs-asistent/pravila/**"]
+  workflow_dispatch:
+
+jobs:
+  reindex:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Изпрати списъка с файлове към асистента
+        run: |
+          set -e
+          files=$(cd kurs-asistent/pravila && ls *.md | jq -R . | jq -s .)
+          body=$(jq -n --arg sha "$GITHUB_SHA" --argjson files "$files" '{sha: $sha, files: $files}')
+          echo "$body"
+          curl -fsS -X POST "https://kurs-asistent.t-dimitrova-100.workers.dev/api/reindex" \
+            -H "content-type: application/json" -d "$body" | tee result.json
+          jq -e '.ok == true' result.json > /dev/null
