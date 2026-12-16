@@ -111,3 +111,14 @@ test('graphics: used sprites exist and every pack has its licence', async () => 
       assert.ok(existsSync(new URL(`games/${g}/` + base + f, root)), `${g}: missing sprite ${f}`);
   }
 });
+
+// Stage 1: content.json turns into a material with one item per question and the old numbers kept.
+test('content.json → material: every question once, old numbers kept', async () => {
+  const { contentToMaterial } = await import('../shared/materials.js');
+  const c = await readJson('games/hero-flight/content.json');
+  const m = contentToMaterial(c, 'Unit 3');
+  assert.equal(m.items.length, c.levels.reduce((n, L) => n + L.items.length, 0));
+  assert.equal(new Set(m.items.map(i => i.legacy_qid)).size, m.items.length);
+  assert.equal(m.items[2].legacy_qid, 'L1-3');
+  assert.ok(Buffer.byteLength(JSON.stringify(m)) < 1_000_000, 'fits the 1 MB limit of teacher_import_material');
+});

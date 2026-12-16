@@ -28,13 +28,19 @@ grant all on ids to authenticated;
 
 set local role authenticated;
 
--- ---------- Unit 3 was imported as the first material
+-- ---------- importing a material from a file (Unit 3 is imported this way by the teacher panel)
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a1');
-insert into ids select 'unit3', (e->>'id')::uuid from jsonb_array_elements(public.teacher_materials()) e where e->>'title' like 'Unit 3%';
-select pg_temp.check((select v from ids where k = 'unit3') is not null, 'Unit 3 material exists');
-select pg_temp.check((select (e->>'items')::int from jsonb_array_elements(public.teacher_materials()) e where e->>'title' like 'Unit 3%') = 116, 'Unit 3 has 116 questions');
+insert into ids values ('unit3', public.teacher_import_material('games/hero-flight/content.json',
+  '{"title":"Unit 3 – My future job","status":"published","sections":[{"key":"L1"}],"items":[
+    {"section":"L1","position":1,"legacy_qid":"L1-1","data":{"t":"mc","q":"a"}},
+    {"section":"L1","position":2,"legacy_qid":"L1-2","data":{"t":"mc","q":"b"}},
+    {"section":"L1","position":3,"legacy_qid":"L1-3","data":{"t":"tf","q":"c"}}]}'));
+select pg_temp.check(public.teacher_import_material('games/hero-flight/content.json', '{"items":[]}') = (select v from ids where k = 'unit3'), 'importing the same file again changes nothing');
+select pg_temp.check((select (e->>'items')::int from jsonb_array_elements(public.teacher_materials()) e where e->>'source' = 'games/hero-flight/content.json') = 3, 'imported material has its questions');
 select pg_temp.check(exists (select 1 from jsonb_array_elements(public.teacher_material((select v from ids where k = 'unit3'))->'items') i
   where (i->>'no')::int = 3 and i->>'legacy_qid' = 'L1-3'), 'question 3 keeps its old number L1-3');
+select pg_temp.check(public.teacher_save_item((select v from ids where k = 'unit3'), null, 'L1', 4, '{"t":"mc","q":"new"}') = 4, 'a new question after the import gets the next number');
+select pg_temp.fails($$select public.teacher_import_material('x', '{"items":[{"data":"no"}]}')$$, 'a broken file is refused');
 
 -- ---------- permanent question numbers
 insert into ids values ('m', public.teacher_save_material(null, 'Test material', 'draft', '[]'));
@@ -72,6 +78,7 @@ select pg_temp.check(public.my_plan()::text not like '%shy%', 'Alex never sees t
 select pg_temp.fails($$select public.teacher_groups()$$, 'student cannot list groups');
 select pg_temp.fails($$select public.teacher_material((select v from ids where k = 'unit3'))$$, 'student cannot read a material with the answers');
 select pg_temp.fails($$select public.teacher_assign((select v from ids where k = 'm'), '00000000-0000-0000-0000-0000000000b1', null, null, null, null)$$, 'student cannot assign');
+select pg_temp.fails($$select public.teacher_import_material('hack', '{"items":[]}')$$, 'student cannot import a material');
 select pg_temp.fails($$select * from public.lessons$$, 'student cannot read lessons directly');
 select pg_temp.fails($$select * from public.materials$$, 'student cannot read materials directly');
 select pg_temp.fails($$insert into public.group_members values ((select v from ids where k = 'g'), '00000000-0000-0000-0000-0000000000b3', now())$$, 'student cannot add himself to a group');

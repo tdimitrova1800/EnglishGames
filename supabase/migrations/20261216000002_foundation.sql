@@ -12,6 +12,7 @@ create table public.materials (
   sections     jsonb not null default '[]'::jsonb check (jsonb_typeof(sections) = 'array'),
   next_item_no int  not null default 1 check (next_item_no >= 1),   -- the next question number; never goes down
   version      int  not null default 1,
+  source       text unique check (char_length(source) <= 200),   -- where it was imported from, e.g. 'games/hero-flight/content.json'
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
@@ -107,7 +108,7 @@ create or replace function public.teacher_materials() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
   perform public.teacher_only();
-  return coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'title', m.title, 'status', m.status, 'version', m.version,
+  return coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'title', m.title, 'status', m.status, 'version', m.version, 'source', m.source,
             'items', (select count(*) from public.material_items i where i.material_id = m.id and i.deleted_at is null),
             'updated_at', m.updated_at) order by m.updated_at desc)
             from public.materials m), '[]'::jsonb);
@@ -165,6 +166,32 @@ begin
     update public.materials set version = version + 1, updated_at = now() where id = p_material;
   end if;
   return n;
+end $$;
+
+-- Imports a whole material from a file (a game's content.json, later any file) in one call.
+-- p_doc: {title, status, sections: [...], items: [{section, position, legacy_qid, data}, ...]}
+-- The questions get the permanent numbers 1, 2, 3 … in file order. Importing the same source again changes nothing.
+create or replace function public.teacher_import_material(p_source text, p_doc jsonb) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare mid uuid; it jsonb; n int := 0;
+begin
+  perform public.teacher_only();
+  if p_source is null or char_length(p_source) not between 1 and 200 then raise exception 'bad source'; end if;
+  select id into mid from public.materials where source = p_source;
+  if mid is not null then return mid; end if;
+  if jsonb_typeof(p_doc) <> 'object' or jsonb_typeof(p_doc->'items') <> 'array' or jsonb_array_length(p_doc->'items') > 1000
+     or octet_length(p_doc::text) > 1000000 then raise exception 'bad material file'; end if;
+  insert into public.materials (title, status, sections, source, next_item_no)
+  values (left(coalesce(nullif(trim(p_doc->>'title'), ''), p_source), 120), coalesce(nullif(p_doc->>'status', ''), 'draft'),
+          coalesce(p_doc->'sections', '[]'::jsonb), p_source, jsonb_array_length(p_doc->'items') + 1)
+  returning id into mid;
+  for it in select * from jsonb_array_elements(p_doc->'items') loop
+    n := n + 1;
+    if jsonb_typeof(it->'data') <> 'object' or it->'data'->>'t' is null then raise exception 'bad item %', n; end if;
+    insert into public.material_items (material_id, item_no, section, position, legacy_qid, data)
+    values (mid, n, left(it->>'section', 40), coalesce((it->>'position')::int, n), left(it->>'legacy_qid', 20), it->'data');
+  end loop;
+  return mid;
 end $$;
 
 -- Deleting keeps the row (marked deleted), so the number is never given to another question.
@@ -334,11 +361,11 @@ revoke execute on function public.teacher_only(), public.teacher_materials(), pu
   public.teacher_delete_group(uuid), public.teacher_lessons(timestamptz, timestamptz),
   public.teacher_save_lesson(uuid, timestamptz, int, uuid, uuid, text, text, uuid[]), public.teacher_delete_lesson(uuid),
   public.teacher_assignments(), public.teacher_assign(uuid, uuid, uuid, text, timestamptz, text), public.teacher_unassign(uuid),
-  public.my_plan(), public.teacher_inactive_students(int) from public, anon;
+  public.my_plan(), public.teacher_inactive_students(int), public.teacher_import_material(text, jsonb) from public, anon;
 grant execute on function public.teacher_materials(), public.teacher_material(uuid),
   public.teacher_save_material(uuid, text, text, jsonb), public.teacher_save_item(uuid, int, text, int, jsonb),
   public.teacher_delete_item(uuid, int), public.teacher_groups(), public.teacher_save_group(uuid, text, uuid[], boolean),
   public.teacher_delete_group(uuid), public.teacher_lessons(timestamptz, timestamptz),
   public.teacher_save_lesson(uuid, timestamptz, int, uuid, uuid, text, text, uuid[]), public.teacher_delete_lesson(uuid),
   public.teacher_assignments(), public.teacher_assign(uuid, uuid, uuid, text, timestamptz, text), public.teacher_unassign(uuid),
-  public.my_plan(), public.teacher_inactive_students(int) to authenticated;
+  public.my_plan(), public.teacher_inactive_students(int), public.teacher_import_material(text, jsonb) to authenticated;

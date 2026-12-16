@@ -59,6 +59,8 @@ async function supabaseDb(cfg) {
     setPrefs: (game, equipped, speed) => rpc('set_prefs', { p_game: game, p_equipped: equipped, p_speed: speed }),
     leaderboard: game => rpc('leaderboard', { p_game: game }),
     teacherOverview: game => rpc('teacher_overview', { p_game: game }),
+    teacherMaterials: () => rpc('teacher_materials'),
+    importMaterial: (source, doc) => rpc('teacher_import_material', { p_source: source, p_doc: doc }),
     async manageStudents(body) {
       const { data, error } = await sb.functions.invoke('manage-students', { body });
       if (error) {
@@ -85,6 +87,7 @@ function demoDb() {
     },
     wallets: {}, runs: [], answers: [], session: null,
   };
+  S.materials = S.materials || [];
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
   const SHOP = { trail_fire: ['trail', 60], trail_bolt: ['trail', 80], trail_toxic: ['trail', 80], trail_rainbow: ['trail', 150],
     hero_ninja: ['hero', 120], hero_robot: ['hero', 120], hero_mage: ['hero', 120], ball_gold: ['ball', 100], ball_fire: ['ball', 180] };
@@ -157,6 +160,17 @@ function demoDb() {
           last_played: (S.runs.filter(r => r.uid === k).slice(-1)[0] || {}).at || null,
           missed: Object.entries(miss).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([q, n]) => ({ q, n })) };
       }).sort((a, b) => b.xp - a.xp);
+    },
+    async teacherMaterials() {
+      if (S.users[me()].role !== 'teacher') throw new DbError('denied', 'teachers only');
+      return S.materials.map(m => ({ id: m.id, title: m.title, status: m.status, source: m.source, items: m.items }));
+    },
+    // same rule as teacher_import_material: the same source is imported only once
+    async importMaterial(source, doc) {
+      if (S.users[me()].role !== 'teacher') throw new DbError('denied', 'teachers only');
+      const old = S.materials.find(m => m.source === source); if (old) return old.id;
+      const m = { id: 'm' + Date.now(), title: doc.title, status: doc.status || 'draft', source, items: doc.items.length };
+      S.materials.push(m); save(); return m.id;
     },
     async manageStudents(body) {
       if (S.users[me()].role !== 'teacher') throw new DbError('denied', 'teachers only');
